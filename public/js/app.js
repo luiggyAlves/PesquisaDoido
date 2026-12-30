@@ -949,7 +949,7 @@ async function lerMetaPdf(file){
   if(!lib)return out;
   try{
     lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    var pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+    var pdf=await lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
     var md=null;try{md=await pdf.getMetadata()}catch(e){}
     var info=(md&&md.info)||{};
     var pg=await pdf.getPage(1),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
@@ -1381,7 +1381,7 @@ async function openReader(id){
     if(!res.ok)throw new Error('http '+res.status);
     var buf=await res.arrayBuffer();
     if(closed)return;
-    pdf=await lib.getDocument({data:buf}).promise;
+    pdf=await lib.getDocument({data:buf,isEvalSupported:false}).promise;
     if(closed){try{pdf.destroy()}catch(e){}return}
     tot.textContent='/ '+pdf.numPages;pgIn.max=String(pdf.numPages);
     for(var n=1;n<=pdf.numPages;n++){
