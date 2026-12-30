@@ -1,0 +1,117 @@
+/* página de apresentação (só aparece para quem não entrou) */
+@font-face{font-family:'RC Titulos';src:url('titulos.woff2') format('woff2');font-weight:400 900;font-display:swap}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body.com-inicio{background:#fff;color:#161511;color-scheme:light}
+
+.ini{--tinta:#161511;--cinza:#6b6964;--fio:#e9e8e4;--claro:#f5f4f1;--titulo:'RC Titulos',var(--sans);font:16px/1.55 var(--sans);overflow-x:clip}
+.ini h1,.ini h2,.ini h3{font-family:var(--titulo);letter-spacing:-.025em;margin:0;color:var(--tinta)}
+.ini p{margin:0}
+.ini a{color:inherit;text-decoration:none}
+.ini img{display:block;max-width:100%;height:auto}
+.ini section[id]{scroll-margin-top:24px}
+.ini .faixa{max-width:1080px;margin:0 auto;padding:0 24px}
+
+.ini-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 24px;font-size:14px;font-weight:500}
+.ini-nav .links{display:flex;gap:22px}
+.ini-nav .links a:hover,.ini-pe a:hover{text-decoration:underline;text-underline-offset:3px}
+.ini-nav .fim{justify-self:end}
+.ini .marca{display:flex;align-items:center;gap:9px;font:700 18px var(--titulo);letter-spacing:-.02em}
+.ini .marca img{width:28px;height:28px}
+
+.ini .pilula{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;padding:10px 22px;font:600 15px/1.4 var(--sans);cursor:pointer;background:var(--claro);color:var(--tinta)}
+.ini .pilula:hover{background:#eae9e4}
+.ini .pilula.forte{background:var(--tinta);color:#fff}
+.ini .pilula.forte:hover{background:#000}
+.ini .pilula.menor{padding:6px 16px;font-size:14px}
+.ini :focus-visible{outline:2px solid #2383e2;outline-offset:2px}
+.ini .botoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ini .nota-acesso,.ini .ini-msg{font-size:13px;color:var(--cinza)}
+.ini .ini-msg:empty{display:none}
+.ini .ini-msg{color:#b3261e}
+
+.capa{text-align:center;display:grid;gap:22px;justify-items:center;padding-top:64px}
+.ini .capa h1{font-size:clamp(38px,5.6vw,68px);font-weight:700;line-height:1.04;max-width:min(940px,100%);text-wrap:balance}
+.capa .sub{font-size:18px;max-width:54ch}
+
+.painel{position:relative;margin-top:44px;border-radius:14px;background:#14463a url('fundo.webp') center/cover;padding:5.5% 6% 0;height:clamp(300px,52vw,590px);overflow:hidden}
+.janela{background:#fff;border-radius:10px;box-shadow:0 24px 60px rgba(5,20,15,.35),0 0 0 1px rgba(0,0,0,.08);overflow:hidden}
+.janela::before{content:'';display:block;height:26px;background:var(--claro) radial-gradient(circle at 16px 13px,#d6d3cc 5px,transparent 5.5px),radial-gradient(circle at 33px 13px,#d6d3cc 5px,transparent 5.5px),radial-gradient(circle at 50px 13px,#d6d3cc 5px,transparent 5.5px);border-bottom:1px solid var(--fio)}
+.janela.lisa::before{display:none}
+.painel .grande{width:80%}
+.painel .flutua{position:absolute;right:3.5%;bottom:7%;width:41%}
+.ini .legenda{font-size:13px;color:var(--cinza);text-align:center;margin-top:12px}
+
+.bloco{padding-top:132px}
+.ini h2{font-size:clamp(28px,4.2vw,46px);font-weight:700;line-height:1.08}
+.bloco.meio>h2{text-align:center;text-wrap:balance}
+.moldura{margin-top:40px;background:var(--claro);border-radius:14px;padding:5% 7% 0;overflow:hidden}
+.moldura .janela{border-radius:10px 10px 0 0;box-shadow:0 12px 40px rgba(22,21,17,.14),0 0 0 1px rgba(0,0,0,.06)}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:32px}
+.ini .tres h3{font:700 15px/1.4 var(--sans);letter-spacing:0;margin-bottom:8px}
+.tres p{font-size:15px;color:var(--cinza)}
+
+.liga{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,5fr);align-items:stretch;margin-top:44px}
+.liga ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;align-content:center}
+.liga li{border:1px solid var(--fio);border-radius:10px;padding:12px 16px;font-size:14px;box-shadow:0 1px 3px rgba(22,21,17,.05)}
+.liga li b{display:block}.liga li span{color:var(--cinza);font-size:13px}
+.liga .fios{position:relative;min-height:300px}
+.liga .fios svg{position:absolute;inset:0;width:100%;height:100%}
+.liga .fios img{position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%);box-shadow:0 0 0 10px #fff;border-radius:13px}
+.liga .destino{border:1px solid var(--fio);border-radius:14px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center}
+.ini .liga .destino h3{grid-column:1/-1;font-size:20px}
+.destino div{background:var(--claro);border-radius:8px;padding:14px 14px 16px;font-size:14px;font-weight:600}
+.destino div i{display:block;height:7px;border-radius:4px;background:#e2e0da;margin-top:9px}
+.destino div i+i{width:62%;margin-top:6px}
+.destino div:last-child{grid-column:1/-1}
+
+.cabeca{display:flex;gap:20px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.cabeca h2{max-width:16ch}
+.trilho{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:32px;padding-bottom:6px;scrollbar-width:none}
+.trilho::-webkit-scrollbar{display:none}
+.cartao{flex:0 0 min(360px,82vw);height:430px;border-radius:12px;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.cartao header{padding:24px 24px 0}
+.ini .cartao h3{color:#fff;font-size:28px;margin-bottom:6px}
+.cartao p{font-size:14px;color:rgba(255,255,255,.86)}
+.cartao .janela{margin-left:24px;border-radius:10px 0 0 0;height:250px}
+.cartao .janela img{width:520px;max-width:none}
+.c-leitura{background:#14463a}.c-exp{background:#99331f}.c-tarefa{background:#1d5866}.c-ideia{background:#79590f}.c-escrita{background:#2a2925}
+.setas{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.setas button{width:38px;height:38px;border-radius:50%;border:0;background:var(--claro);color:var(--tinta);cursor:pointer;display:grid;place-items:center}
+.setas button:hover{background:#eae9e4}
+
+.equipe{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:center;margin-top:44px}
+.equipe .fundo{border-radius:14px;background:#14463a url('fundo.webp') right bottom/cover;padding:9% 7%}
+.equipe dl{margin:0;display:grid;gap:0}
+.equipe dl div{border-top:1px solid var(--fio);padding:16px 0}
+.equipe dt{font:700 18px var(--titulo)}
+.equipe dd{margin:4px 0 0;color:var(--cinza);font-size:15px}
+
+.fecho{text-align:center;display:grid;gap:26px;justify-items:center;padding-top:160px;padding-bottom:150px}
+.ini .fecho h2{font-size:clamp(34px,5.6vw,64px);max-width:17ch;text-wrap:balance}
+
+.ini .ini-pe{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px;padding-bottom:56px;font-size:14px}
+.ini-pe nav{display:grid;gap:8px;align-content:start}
+.ini-pe nav b{font-size:12px;color:var(--cinza);font-weight:500}
+.ini-pe button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ini-pe .ano{color:var(--cinza);font-size:13px;margin-top:18px}
+
+@media (max-width:820px){
+  .ini-nav{grid-template-columns:1fr auto}
+  .ini-nav .links{display:none}
+  .capa{padding-top:36px}
+  .painel{padding:8% 6% 0;height:clamp(290px,88vw,520px)}
+  .painel .grande{width:142%}
+  .painel .flutua{width:70%}
+  .bloco{padding-top:88px}
+  .tres{grid-template-columns:1fr;gap:22px}
+  .moldura{padding:6% 0 0 6%}
+  .moldura .janela{width:150%}
+  .liga{grid-template-columns:1fr;gap:18px}
+  .liga .fios{min-height:90px}
+  .liga .fios svg{display:none}
+  .equipe{grid-template-columns:1fr;gap:28px}
+  .fecho{padding-top:100px;padding-bottom:96px}
+  .ini .ini-pe{grid-template-columns:1fr 1fr}
+  .ini-pe>div{grid-column:1/-1}
+}

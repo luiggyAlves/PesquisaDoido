@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caderno de pesquisa</title>
+<title>ResearchControl</title>
+<meta name="description" content="Leituras com PDF anotado, experimentos, tarefas, ideias e o texto de cada projeto de pesquisa.">
+<link rel="icon" href="inicio/marca.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
@@ -43,6 +45,126 @@ body.sem-sessao .wrap{display:none}
 </head>
 <body class="sem-sessao">
 <div class="login" id="login" hidden></div>
+<link rel="stylesheet" href="inicio/inicio.css">
+<template id="inicio">
+<div class="ini">
+  <header class="ini-nav">
+    <nav class="links" aria-label="Seções"><a href="#leitura">Leitura</a><a href="#projeto">O projeto</a><a href="#equipe">Equipe</a></nav>
+    <span class="marca"><img src="inicio/marca.svg" alt="">ResearchControl</span>
+    <button class="pilula menor fim" type="button" data-entrar>Entrar</button>
+  </header>
+  <main>
+    <div class="faixa">
+      <section class="capa">
+        <h1>Do primeiro artigo lido ao último parágrafo escrito.</h1>
+        <p class="sub">O ResearchControl guarda as leituras, os experimentos, as tarefas, as ideias e o texto de cada projeto de pesquisa.</p>
+        <div class="botoes"><button class="pilula forte" type="button" data-entrar>Entrar com Google</button><a class="pilula" href="#leitura">Ver como funciona</a></div>
+        <p class="nota-acesso">O acesso é por convite, com a sua conta Google.</p>
+        <p class="ini-msg" role="alert"></p>
+      </section>
+      <div class="painel">
+        <div class="janela grande"><img src="inicio/projeto.webp" width="1600" height="1112" alt="Projeto de exemplo aberto na aba Leitura, com dois artigos"></div>
+        <div class="janela flutua lisa"><img src="inicio/equipe.webp" width="900" height="569" alt="Janela de compartilhar o projeto, com uma pessoa como editora e outra como leitora"></div>
+      </div>
+      <p class="legenda">Telas do próprio app, com um projeto de exemplo.</p>
+
+      <section class="bloco meio" id="leitura">
+        <h2>Marque o artigo e anote ao lado</h2>
+        <div class="moldura"><div class="janela"><img src="inicio/leitor.webp" width="1800" height="1125" loading="lazy" alt="Leitor de PDF com dois trechos marcados em amarelo e a lista de anotações à direita"></div></div>
+        <div class="tres">
+          <div><h3>O PDF abre no próprio app</h3><p>Importe vários de uma vez. Marca-texto, grifo e notas ficam na página, em quatro cores.</p></div>
+          <div><h3>Anotações em lista</h3><p>Cada uma guarda a página e o trecho marcado. Dá para voltar a ele num clique ou copiar o resumo inteiro.</p></div>
+          <div><h3>Um caderno por leitura</h3><p>Escreva ao lado do artigo enquanto lê. A página em que você parou fica salva.</p></div>
+        </div>
+      </section>
+
+      <section class="bloco" id="projeto">
+        <h2>O projeto inteiro num lugar só</h2>
+        <div class="tres">
+          <div><h3>O que já foi testado</h3><p>Cada experimento tem objetivo, resultado, anexos, links e um nome de pasta sugerido.</p></div>
+          <div><h3>A ideia vira trabalho</h3><p>De uma ideia anotada você cria a tarefa ou o experimento, sem digitar de novo.</p></div>
+          <div><h3>O texto já tem as seções</h3><p>Das perguntas de pesquisa às referências, cada uma marcada como rascunho, em revisão ou pronta.</p></div>
+        </div>
+        <div class="liga">
+          <ul>
+            <li><b>Artigos em PDF</b><span>com o que você marcou</span></li>
+            <li><b>Arquivos e links</b><span>dos experimentos</span></li>
+            <li><b>Prazos</b><span>do que falta fazer</span></li>
+            <li><b>Ideias soltas</b><span>antes de sumirem</span></li>
+          </ul>
+          <div class="fios" aria-hidden="true">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#d9d7d0" stroke-width="1.2"><path vector-effect="non-scaling-stroke" d="M0 17C35 17 25 50 50 50M0 39C30 39 25 50 50 50M0 61C30 61 25 50 50 50M0 83C35 83 25 50 50 50M50 50H100"/></svg>
+            <img src="inicio/marca.svg" alt="">
+          </div>
+          <div class="destino">
+            <h3>Seu projeto</h3>
+            <div>Leitura<i></i><i></i></div>
+            <div>Experimentos<i></i><i></i></div>
+            <div>Tarefas<i></i><i></i></div>
+            <div>Ideias<i></i><i></i></div>
+            <div>Escrita<i></i><i></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <div class="cabeca"><h2>Uma aba para cada parte do trabalho</h2><button class="pilula forte" type="button" data-entrar>Entrar com Google</button></div>
+        <div class="trilho" tabindex="0" role="group" aria-label="As cinco abas">
+        <article class="cartao c-leitura">
+          <header><h3>Leitura</h3><p>Para ler, lendo e lido.</p></header>
+          <div class="janela lisa"><img src="inicio/projeto.webp" alt="Lista de leituras do projeto de exemplo" width="900" height="600" loading="lazy"></div>
+        </article>
+        <article class="cartao c-exp">
+          <header><h3>Experimentos</h3><p>Planejado, rodando, concluído ou falhou.</p></header>
+          <div class="janela lisa"><img src="inicio/experimentos.webp" alt="Lista de experimentos com objetivo e resultado" width="900" height="600" loading="lazy"></div>
+        </article>
+        <article class="cartao c-tarefa">
+          <header><h3>Tarefas</h3><p>Um quadro com três colunas.</p></header>
+          <div class="janela lisa"><img src="inicio/tarefas.webp" alt="Quadro de tarefas com as colunas a fazer, fazendo e feito" width="900" height="600" loading="lazy"></div>
+        </article>
+        <article class="cartao c-ideia">
+          <header><h3>Ideias</h3><p>Hipóteses e próximos passos.</p></header>
+          <div class="janela lisa"><img src="inicio/ideias.webp" alt="Cartões de ideias do projeto de exemplo" width="900" height="600" loading="lazy"></div>
+        </article>
+        <article class="cartao c-escrita">
+          <header><h3>Escrita</h3><p>O artigo, seção por seção.</p></header>
+          <div class="janela lisa"><img src="inicio/escrita.webp" alt="Editor de texto aberto na seção Introdução" width="900" height="600" loading="lazy"></div>
+        </article>
+        </div>
+        <div class="setas">
+          <button type="button" data-rolar="-1" aria-label="Ver abas anteriores"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+          <button type="button" data-rolar="1" aria-label="Ver próximas abas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+        </div>
+      </section>
+
+      <section class="bloco" id="equipe">
+        <h2>Chame até 5 pessoas para o mesmo projeto</h2>
+        <div class="equipe">
+          <div class="fundo"><div class="janela lisa"><img src="inicio/equipe.webp" width="900" height="569" loading="lazy" alt="Convite de colaboradores com os papéis de editor e leitor"></div></div>
+          <dl>
+            <div><dt>Dono</dt><dd>Convida, muda o papel e remove. Pode editar e apagar qualquer item do projeto.</dd></div>
+            <div><dt>Editor</dt><dd>Cria itens e mexe no que é seu ou foi liberado por quem criou. Escreve no texto do artigo com os outros.</dd></div>
+            <div><dt>Leitor</dt><dd>Vê tudo, inclusive os PDFs e anexos, sem alterar nada.</dd></div>
+            <div><dd>Se duas pessoas escrevem ao mesmo tempo, o app junta os textos. Se for no mesmo trecho, guarda as duas versões e avisa.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="fecho">
+        <h2>Comece pelo próximo artigo da sua fila.</h2>
+        <div class="botoes"><button class="pilula forte" type="button" data-entrar>Entrar com Google</button><a class="pilula" href="#leitura">Ver como funciona</a></div>
+        <p class="nota-acesso">Cada projeto aparece só para você e para quem você convidar. O texto pode ser baixado em um arquivo de backup.</p>
+        <p class="ini-msg" role="alert"></p>
+      </section>
+    </div>
+  </main>
+  <footer class="faixa ini-pe">
+    <div><span class="marca"><img src="inicio/marca.svg" alt="">ResearchControl</span><p class="ano">© 2026 ResearchControl</p></div>
+    <nav aria-label="Recursos"><b>Recursos</b><a href="#leitura">Leitura</a><a href="#projeto">O projeto</a><a href="#equipe">Equipe</a></nav>
+    <nav aria-label="Conta"><b>Conta</b><button type="button" data-entrar>Entrar com Google</button></nav>
+  </footer>
+</div>
+</template>
 <style>
 .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
 .top{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:16px}
@@ -258,7 +380,7 @@ body{font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 .col h3 .lim{font:12px var(--sans)}
 .card{border:1px solid var(--line);border-radius:5px;box-shadow:rgba(15,15,15,.05) 0 1px 2px}
 .card:hover{background:var(--soft)}
-.idea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:rgba(15,15,15,.04) 0 1px 2px;padding:12px 14px}
+.idea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:rgba(15,15,15,.04) 0 1px 2px;padding:12px 14px;align-content:start}
 .idea .tp{font:12px/20px var(--sans);text-transform:none;letter-spacing:0;opacity:1;background:var(--t-yellow);color:var(--t-yellow-i);border-radius:3px;padding:0 7px;justify-self:start}
 .idea .btn{border-color:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink)}
 .idea .btn:hover{background:var(--hover);color:var(--ink)}

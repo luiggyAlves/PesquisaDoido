@@ -1514,7 +1514,7 @@ function openEquipe(pid){
     }else if(dono)corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Limite de 5 colaboradores atingido.']));
     if(dono&&convidado&&l.some(function(m){return m.email===convidado})){
       var site=location.origin+location.pathname;
-      var msg='Convidei você para o projeto "'+(p.nome||'sem nome')+'" no Caderno de pesquisa. Entre com a conta Google deste e-mail: '+site;
+      var msg='Convidei você para o projeto "'+(p.nome||'sem nome')+'" no ResearchControl. Entre com a conta Google deste e-mail: '+site;
       corpo.appendChild(h('div',{class:'pessoa'},[h('span',{class:'quem'},[convidado+' já pode entrar. O app não envia e-mail: avise a pessoa.']),
         h('a',{class:'btn small',href:'mailto:'+encodeURIComponent(convidado)+'?subject='+encodeURIComponent('Convite para um projeto de pesquisa')+'&body='+encodeURIComponent(msg),style:'text-decoration:none'},['Escrever e-mail']),
         h('button',{class:'btn small',type:'button',onclick:function(){try{navigator.clipboard.writeText(msg).then(function(){toast('Convite copiado')},function(){toast('Não consegui copiar')})}catch(e){toast('Não consegui copiar')}}},['Copiar convite'])]));

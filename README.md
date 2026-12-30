@@ -1,4 +1,4 @@
-# Caderno de pesquisa
+# ResearchControl
 
 Aplicação web para organizar projetos de pesquisa: leituras (com leitor de PDF e anotações), experimentos, escrita, tarefas e ideias. Cada pessoa entra com a conta Google e vê os próprios projetos e os que foram compartilhados com ela.
 
@@ -8,7 +8,8 @@ Não precisa de build. A pasta `public/` é o site inteiro.
 
 | Pasta ou arquivo | Função |
 |---|---|
-| `public/index.html` | Telas e estilos |
+| `public/index.html` | Telas e estilos, incluindo a página de apresentação (`<template id="inicio">`) |
+| `public/inicio/` | Estilos, logo, fonte dos títulos (licença OFL junto) e imagens da apresentação. As telas mostram um projeto de exemplo |
 | `public/js/app.js` | A aplicação (projetos, leitura, experimentos, escrita, tarefas, ideias) |
 | `public/js/main.js` | Tela de login, lista de acesso e inicialização |
 | `public/js/platform.js` | Liga a aplicação ao banco e ao armazenamento |
