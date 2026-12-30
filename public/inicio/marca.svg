@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#161511"/><rect x="6" y="8" width="16" height="3" rx="1.5" fill="#fff"/><rect x="5" y="14" width="22" height="6" rx="1.5" fill="#ffd84d"/><rect x="6" y="23" width="12" height="3" rx="1.5" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#14463a"/>
+  <!-- pergaminho -->
+  <path d="M112 118h252v284H112z" fill="#f6e9c8"/>
+  <rect x="78" y="90" width="300" height="52" rx="26" fill="#e3cc97"/>
+  <circle cx="104" cy="116" r="26" fill="#f6e9c8"/><circle cx="104" cy="116" r="10" fill="#b89a5e"/>
+  <rect x="98" y="380" width="300" height="52" rx="26" fill="#e3cc97"/>
+  <circle cx="372" cy="406" r="26" fill="#f6e9c8"/><circle cx="372" cy="406" r="10" fill="#b89a5e"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M148 194h112M148 240h78" stroke="#c4a86c" stroke-width="16"/>
+    <!-- o que a pena está escrevendo -->
+    <path d="M146 332c12-30 34-34 32-10s8 34 26 8 22-20 20-2 10 18 22 9" stroke="#161511" stroke-width="13"/>
+  </g>
+  <!-- pena -->
+  <g>
+    <path d="M298 268C262 206 300 100 462 46c14 66-6 122-52 152l24 4c-20 42-52 64-90 66l16 12c-20 14-42 8-62-12Z" fill="#ffd84d" stroke="#14463a" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M254 330C300 236 368 128 448 62" fill="none" stroke="#14463a" stroke-width="10" stroke-linecap="round"/>
+    <path d="M262 316L296 266" stroke="#161511" stroke-width="17" stroke-linecap="round"/>
+    <path d="M244 342L249 306L272 321Z" fill="#161511"/>
+  </g>
+</svg>
