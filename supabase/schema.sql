@@ -63,3 +63,9 @@ create policy "arquivos do proprio usuario" on storage.objects
 
 -- 4) Libere os primeiros e-mails (troque pelos reais) -----------------------
 -- insert into public.allowed_emails (email) values ('voce@gmail.com'), ('colega@gmail.com');
+
+-- 5) Permissões para usuários logados (projetos novos do Supabase não as dão sozinhos)
+grant usage on schema public to authenticated;
+grant select on public.allowed_emails to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.is_allowed() to authenticated;
