@@ -12,23 +12,49 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
   /* ---------- db: um documento por item, na tabela public.docs ---------- */
   const db = {
     collection() {
+      /* cópia local do que está no banco; cada gravação ou exclusão feita aqui
+         entra nela na hora, sem esperar o aviso do Realtime (que não chega nas
+         exclusões, por causa do filtro por usuário) */
+      const mapa = new Map();
+      const enviadas = new Map(); /* id -> horários das gravações feitas aqui */
+      const ultima = new Map();   /* id -> horário da mais recente; null se apagado */
+      /* aviso atrasado de uma gravação nossa que já foi substituída ou apagada */
+      const atrasado = (r) => {
+        const t = Date.parse(r.updated_at);
+        return enviadas.has(r.id) && enviadas.get(r.id).has(t) && ultima.get(r.id) !== t;
+      };
+      /* muda a cópia local e devolve como desfazer, caso o banco recuse */
+      function mudar(id, valor, quando) {
+        const tinha = mapa.has(id), antes = mapa.get(id), quandoAntes = ultima.get(id);
+        if (valor === undefined) mapa.delete(id); else mapa.set(id, valor);
+        ultima.set(id, quando);
+        return () => {
+          if (ultima.get(id) !== quando) return; /* já houve outra mudança depois */
+          if (tinha) mapa.set(id, antes); else mapa.delete(id);
+          ultima.set(id, quandoAntes);
+        };
+      }
       return {
         doc(id) {
           return {
             async set(obj) {
+              const agora = new Date();
+              if (!enviadas.has(id)) enviadas.set(id, new Set());
+              enviadas.get(id).add(agora.getTime());
+              const desfazer = mudar(id, obj, agora.getTime());
               const { error } = await sb.from('docs').upsert({
-                user_id: uid, id, data: obj, updated_at: new Date().toISOString()
+                user_id: uid, id, data: obj, updated_at: agora.toISOString()
               });
-              if (error) throw error;
+              if (error) { desfazer(); throw error; }
             },
             async delete() {
+              const desfazer = mudar(id, undefined, null);
               const { error } = await sb.from('docs').delete().eq('user_id', uid).eq('id', id);
-              if (error) throw error;
+              if (error) { desfazer(); throw error; }
             }
           };
         },
         onSnapshot(cb, errCb) {
-          const mapa = new Map();
           let canal = null, vivo = true;
           const emitir = () => cb({
             docs: [...mapa].map(([id, d]) => ({ id, data: () => d, exists: true })),
@@ -49,7 +75,7 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
                   if (p.eventType === 'DELETE') {
                     if (!p.old || p.old.user_id !== uid) return;
                     mapa.delete(p.old.id);
-                  } else if (p.new && p.new.user_id === uid) {
+                  } else if (p.new && p.new.user_id === uid && !atrasado(p.new)) {
                     mapa.set(p.new.id, p.new.data);
                   }
                   emitir();
