@@ -55,7 +55,9 @@ async function iniciar() {
   if (erroLista || !ok || !ok.length) {
     tela(
       '<div class="login-box"><h1>Acesso não liberado</h1>' +
-      '<p>O e-mail <strong>' + esc(session.user.email || '') + '</strong> não está na lista de acesso. Peça a quem administra o caderno para liberar.</p>' +
+      (erroLista
+        ? '<p>Não consegui consultar a lista de acesso. Detalhe do erro: <strong>' + esc(erroLista.message || erroLista.code || 'desconhecido') + '</strong></p>'
+        : '<p>O e-mail <strong>' + esc(session.user.email || '') + '</strong> não está na lista de acesso. Peça a quem administra o caderno para liberar.</p>') +
       '<button class="btn" id="sair" type="button">Sair</button></div>',
       () => document.getElementById('sair').addEventListener('click', sair)
     );
