@@ -27,7 +27,7 @@ async function iniciar() {
       '<div class="login-box"><h1>Caderno de pesquisa</h1>' +
       '<p>Leituras, experimentos, tarefas, ideias e escrita de cada projeto, guardados na sua conta.</p>' +
       '<button class="btn primary" id="entrar" type="button">Entrar com Google</button>' +
-      '<p id="login-msg"></p><p><a href="privacidade">Política de privacidade</a></p></div>',
+      '<p id="login-msg"></p><p><a href="privacidade">Política de privacidade</a> · <a href="termos">Termos de serviço</a></p></div>',
       () => {
         document.getElementById('entrar').addEventListener('click', async () => {
           const { error } = await sb.auth.signInWithOAuth({
