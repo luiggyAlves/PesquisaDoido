@@ -720,6 +720,10 @@ async function uploadEncoded(file){
   var b64=await toBase64(file);
   return assetsApi.upload(new Blob([b64],{type:'text/plain'}),{type:'text/plain'});
 }
+/* o backup tem tudo do caderno sem criptografia: ele nunca é enviado para a conta */
+async function ehBackup(f){
+  try{return /^\uFEFF?\s*\{\s*"app"\s*:\s*"caderno-pesquisa"/.test(await f.slice(0,200).text())}catch(e){return false}
+}
 async function attachFiles(x,files){
   if(!assetsApi)return;
   var novos=[],erros=[],cods=0;
@@ -727,6 +731,7 @@ async function attachFiles(x,files){
     var f=files[i],ct=typeFor(f),rec=null;
     toast('Enviando '+(i+1)+' de '+files.length+'…');
     if(!f.size){erros.push(f.name+': arquivo vazio');continue}
+    if(await ehBackup(f)){erros.push(f.name+': é um backup do caderno e não é enviado. Guarde no seu computador');continue}
     try{
       if(ct&&f.size<=32*1048576){
         try{

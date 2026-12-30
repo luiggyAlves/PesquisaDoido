@@ -42,7 +42,7 @@ Para testar na sua máquina: `cd public && python3 -m http.server 8000` e abra `
 ## Como os dados são guardados
 - Cada item (projeto, leitura, experimento, tarefa, ideia, seção de escrita, anotação) é um registro na tabela `docs`, separado por usuário por regra do banco (RLS).
 - PDFs e anexos ficam no bucket privado `arquivos`, numa pasta por usuário, com limite de 32 MB por arquivo. Cada registro de texto tem limite de 1 MB. Os links são assinados e valem 1 hora.
-- O botão **Conta** no topo tem o backup: *Baixar backup* salva no computador um arquivo `caderno-AAAA-MM-DD-HHMM.json` com os registros de texto (sem PDFs nem anexos), e *Importar arquivo de backup* traz de volta o que estiver faltando. O arquivo não é criptografado: guarde-o em lugar seguro.
+- O botão **Conta** no topo tem o backup: *Baixar backup* salva no computador um arquivo `caderno-AAAA-MM-DD-HHMM.json` com os registros de texto (sem PDFs nem anexos), e *Importar arquivo de backup* traz de volta o que estiver faltando. O arquivo não é criptografado: guarde-o em lugar seguro. Ele é gerado no próprio navegador e não é enviado ao Supabase; o app também recusa anexá-lo a um experimento. *Importar* lê o arquivo no computador e grava na conta só os registros que faltam, nunca o arquivo.
 
 ## Limitações conhecidas
 - Exclusões feitas em outro dispositivo aparecem aqui só ao recarregar a página.
