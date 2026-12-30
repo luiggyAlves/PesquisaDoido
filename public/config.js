@@ -2,6 +2,6 @@
    A chave "anon" é pública por desenho: quem protege os dados são as regras
    de acesso do banco (supabase/schema.sql), não o segredo dessa chave. */
 window.CADERNO_CONFIG = {
-  SUPABASE_URL: "https://SEU-PROJETO.supabase.co",
-  SUPABASE_ANON_KEY: "COLE-AQUI-A-CHAVE-ANON"
+  SUPABASE_URL: "https://mpcnvfhfldteehzvmivq.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_AKP_GO8sAFgd4KG9R-2BiQ_rJTJHuWh"
 };
