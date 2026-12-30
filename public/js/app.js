@@ -72,6 +72,10 @@ var col=null;            /* coleção privada, quando o banco está disponível 
 var assetsApi=null;      /* armazenamento de arquivos (PDFs), quando disponível */
 var mode='conectando';   /* conectando | nuvem | local */
 var LS='caderno-pesquisa-v1';
+var eu={id:'',email:''}; /* quem está usando */
+var membros=[];          /* convites dos projetos que vejo: {dono,projeto,email,papel} */
+var equipeApi=null;
+var leitorAtualizar=null; /* o leitor de PDF aberto redesenha quando chegam mudanças */
 function loadLocal(){try{var r=localStorage.getItem(LS);if(r)items=JSON.parse(r)||[]}catch(e){items=[]}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
 function find(id){for(var i=0;i<items.length;i++)if(items[i].id===id)return items[i];return null}
@@ -82,8 +86,16 @@ async function put(obj){
   if(i>=0)items[i]=obj;else items.push(obj);
   render();
   if(mode==='nuvem'){
-    try{await col.doc(obj.id).set(obj)}catch(e){toast('Não consegui salvar na nuvem. Tente de novo.')}
+    try{await col.doc(obj.id).set(obj)}catch(e){toast(erroSalvar(e))}
   }else saveLocal();
+}
+function erroSalvar(e){
+  var c=e&&e.code;
+  if(c==='sem_permissao')return 'Você não tem permissão para alterar isso.';
+  if(c==='apagado')return 'Esse item foi apagado por outra pessoa.';
+  if(c==='ocupado')return 'Muita gente gravando ao mesmo tempo. Tente de novo.';
+  if(e&&e.code==='23514')return 'Esse item passou do tamanho máximo (1 MB).';
+  return 'Não consegui salvar na nuvem. Tente de novo.';
 }
 async function del(id){
   var gone=find(id);
@@ -94,7 +106,7 @@ async function del(id){
   }
   items=items.filter(function(x){return x.id!==id});
   render();
-  if(mode==='nuvem'){try{await col.doc(id).delete()}catch(e){toast('Não consegui apagar na nuvem.')}}
+  if(mode==='nuvem'){try{await col.doc(id).delete()}catch(e){toast(e&&e.code==='sem_permissao'?'Você não tem permissão para apagar isso.':'Não consegui apagar na nuvem.')}}
   else saveLocal();
 }
 /* projetos: cada registro de trabalho carrega o campo proj; registros antigos, sem proj, formam o projeto "legacy" */
@@ -121,6 +133,37 @@ function countsFor(pid){
     ideias:n('ideia'),total:it.length};
 }
 
+/* ---------- quem pode o quê (o banco confere de novo; aqui só escondemos o que não vale) ---------- */
+function donoDoProj(pid){var p=projById(pid);return p&&p._dono||eu.id}
+function papelDe(pid){
+  if(mode!=='nuvem')return 'dono';
+  var p=projById(pid);
+  if(!p||!p._dono||p._dono===eu.id)return 'dono';
+  var m=membros.filter(function(x){return x.dono===p._dono&&x.projeto===pid&&x.email===eu.email})[0];
+  return m?m.papel:'leitor';
+}
+function podeCriar(pid){return papelDe(pid||curProj)!=='leitor'}
+function souCriador(it){return !it._por||it._por===eu.id}
+function liberado(it){return (it._lib||[]).indexOf(eu.email)>=0}
+function projDoItem(it){return it.kind==='projeto'?it.id:projOf(it)}
+function podeApagar(it){
+  var papel=papelDe(projDoItem(it));
+  if(papel==='dono')return true;
+  if(papel!=='editor'||it.kind==='projeto')return false;
+  if(souCriador(it)||liberado(it))return true;
+  if(it.kind==='anotacao'){var l=find(it.leitura);return !!l&&(souCriador(l)||liberado(l))}
+  return false;
+}
+/* o texto da aba Escrita é de todos os editores */
+function podeEditar(it){return podeApagar(it)||(it.kind==='escrita'&&papelDe(projOf(it))==='editor')}
+function podeLiberar(it){return mode==='nuvem'&&(papelDe(projOf(it))==='dono'||(papelDe(projOf(it))==='editor'&&souCriador(it)))}
+function equipeDe(pid){var d=donoDoProj(pid);return membros.filter(function(m){return m.projeto===pid&&m.dono===d})}
+function nomeAutor(it){
+  if(!it._autor||!equipeDe(projDoItem(it)).length)return '';
+  return it._por===eu.id?'por você':'por '+it._autor.split('@')[0];
+}
+var NOME_PAPEL={dono:'dono',editor:'editor',leitor:'leitor'};
+
 /* ---------- conta ---------- */
 var conta={ok:false,nome:''};
 function paintConta(){
@@ -130,6 +173,7 @@ function paintConta(){
   b.appendChild(h('span',{class:'av'},[nome.charAt(0).toUpperCase()]));
   b.appendChild(h('span',null,[nome]));
 }
+function semMeta(o){var r={};for(var k in o)if(k.charAt(0)!=='_')r[k]=o[k];return r}
 function openConta(){
   var ov=h('div',{class:'ov'});
   function close(){ov.remove();document.removeEventListener('keydown',onKey)}
@@ -144,7 +188,7 @@ function openConta(){
       var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
       var arq='caderno-'+today()+'-'+p(d.getHours())+p(d.getMinutes())+'.json';
       flushEsc();
-      await dl.save({filename:arq,data:JSON.stringify({app:'caderno-pesquisa',versao:1,exportado:d.toISOString(),itens:items})});
+      await dl.save({filename:arq,data:JSON.stringify({app:'caderno-pesquisa',versao:1,exportado:d.toISOString(),itens:items.filter(function(x){return !x._dono||x._dono===eu.id}).map(semMeta)})});
       aviso('Backup baixado: '+arq+'. PDFs e anexos não vão no arquivo.');
     }catch(e){aviso('Não consegui baixar o backup.',true)}
   });
@@ -183,6 +227,9 @@ async function initStore(){
       user=await window.claude.use('user');
       id=user?await user.id():null;
       conta.ok=!!id;
+      if(id){eu.id=id;eu.email=await user.email()}
+      equipeApi=await window.claude.use('equipe');
+      db.aoJuntar(function(){toast('Vocês mexeram no mesmo trecho: as duas versões foram mantidas.')});
       if(id){try{var ps=await user.profiles([id]);conta.nome=(ps&&ps[id]&&ps[id].name)||''}catch(e){}}
     }
   }catch(e){}
@@ -204,7 +251,9 @@ async function initStore(){
         try{localStorage.removeItem(LS)}catch(e){}
       }
     }
-    items=cloud;mode='nuvem';paintSync();render();
+    items=cloud;membros=snap.membros||[];mode='nuvem';paintSync();render();
+    sincronizarEscrita();
+    if(leitorAtualizar)leitorAtualizar();
   },function(){clearTimeout(timer);mode='local';paintSync();render()});
 }
 function paintSync(state){
@@ -303,7 +352,7 @@ function openForm(kind,item,preset){
       var sb=form.querySelector('button[type=submit]');sb.disabled=true;sb.textContent='Enviando PDF…';
       try{
         var oldPdf=out.pdf;
-        Object.assign(out,await uploadPdf(file));
+        Object.assign(out,await uploadPdf(file,out.proj||projOf(out),out.id));
         if(oldPdf){try{await assetsApi.delete(oldPdf)}catch(e2){}await dropAnnots(out.id)}
       }catch(err){sb.disabled=false;sb.textContent='Salvar';toast(uploadMsg(err));return}
     }
@@ -342,8 +391,10 @@ function toolbar(kind,statusList,addText){
     });
     bar.appendChild(chips);
   }
-  if(kind==='leitura'&&assetsApi)bar.appendChild(h('button',{class:'btn',type:'button',onclick:function(){pickPdf(importFiles,true)}},['Importar PDFs']));
-  bar.appendChild(h('button',{class:'btn primary',type:'button',onclick:function(){openForm(kind)}},[addText]));
+  if(podeCriar()){
+    if(kind==='leitura'&&assetsApi)bar.appendChild(h('button',{class:'btn',type:'button',onclick:function(){pickPdf(importFiles,true)}},['Importar PDFs']));
+    bar.appendChild(h('button',{class:'btn primary',type:'button',onclick:function(){openForm(kind)}},[addText]));
+  }
   return bar;
 }
 function matches(it,q,fields){
@@ -353,8 +404,10 @@ function matches(it,q,fields){
 function tagsLine(it){return it.tags?it.tags.split(',').map(function(t){return '#'+t.trim()}).filter(function(t){return t.length>1}).join(' '):''}
 function actsFor(kind,it,extra){
   var a=h('div',{class:'acts'},extra||[]);
-  a.appendChild(h('button',{class:'btn small',type:'button',onclick:function(){openForm(kind,it)}},['Editar']));
-  a.appendChild(h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDel(it.id,SCHEMA[kind].singular)}},['Apagar']));
+  if(podeEditar(it))a.appendChild(h('button',{class:'btn small',type:'button',onclick:function(){openForm(kind,it)}},['Editar']));
+  if((kind==='leitura'||kind==='experimento')&&podeLiberar(it)&&equipeDe(projOf(it)).some(function(m){return m.papel==='editor'}))
+    a.appendChild(h('button',{class:'btn small ghost',type:'button',onclick:function(){openLiberar(it)}},[(it._lib||[]).length?'Liberado para '+it._lib.length:'Liberar edição']));
+  if(podeApagar(it))a.appendChild(h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDel(it.id,SCHEMA[kind].singular)}},['Apagar']));
   return a;
 }
 function empty(t,p){return h('div',{class:'empty'},[h('h3',null,[t]),h('p',null,[p])])}
@@ -372,12 +425,13 @@ function renderLeitura(list){
         h('span',{class:'badge st-'+x.status},[label(STATUS_LEIT,x.status)]),
         x.autores?h('span',null,[x.autores]):null,
         rel?h('span',{class:'dots','aria-label':'Relevância '+rel+' de 5'},['●'.repeat(rel)+'○'.repeat(5-rel)]):null,
-        tagsLine(x)?h('span',null,[tagsLine(x)]):null]),
+        tagsLine(x)?h('span',null,[tagsLine(x)]):null,
+        nomeAutor(x)?h('span',null,[nomeAutor(x)]):null]),
       x.nota?h('div',null,[h('span',{class:'lbl'},['O que muda no meu projeto']),h('p',null,[x.nota])]):null,
       lk?h('a',{href:lk,target:'_blank',rel:'noopener noreferrer'},[lk.replace(/^https?:\/\//,'').slice(0,70)]):(x.link?h('span',{class:'meta'},[x.link]):null),
       ideiasLigadas(x),
       pdfRow(x),
-      actsFor('leitura',x,x.status!=='lido'?[h('button',{class:'btn small',type:'button',onclick:function(){put(Object.assign({},x,{status:x.status==='para-ler'?'lendo':'lido'}))}},[x.status==='para-ler'?'Começar a ler':'Marcar como lido'])]:[])]);
+      actsFor('leitura',x,x.status!=='lido'&&podeEditar(x)?[h('button',{class:'btn small',type:'button',onclick:function(){put(Object.assign({},x,{status:x.status==='para-ler'?'lendo':'lido'}))}},[x.status==='para-ler'?'Começar a ler':'Marcar como lido'])]:[])]);
     list.appendChild(c);
   });
 }
@@ -388,7 +442,7 @@ function ideiasLigadas(x){
     kids.push(h('span',{class:'lbl'},['Ideias ligadas']));
     is.forEach(function(i){kids.push(h('p',null,['• '+(i.texto.length>140?i.texto.slice(0,140)+'…':i.texto)]))});
   }
-  kids.push(h('div',{class:'acts'},[h('button',{class:'btn small ghost',type:'button',onclick:function(){openForm('ideia',null,{artigo:x.id})}},['Nova ideia sobre este artigo'])]));
+  if(podeCriar())kids.push(h('div',{class:'acts'},[h('button',{class:'btn small ghost',type:'button',onclick:function(){openForm('ideia',null,{artigo:x.id})}},['Nova ideia sobre este artigo'])]));
   return h('div',null,kids);
 }
 function folderName(x){return (x.data||today())+'_exp'+String(x.num||0).padStart(2,'0')+'_'+(slug(x.titulo)||'sem-nome')}
@@ -404,7 +458,8 @@ function renderExp(list){
       h('div',{class:'meta'},[
         h('span',{class:'badge st-'+x.status},[label(STATUS_EXP,x.status)]),
         h('span',null,[fmtDate(x.data)]),
-        tagsLine(x)?h('span',null,[tagsLine(x)]):null]),
+        tagsLine(x)?h('span',null,[tagsLine(x)]):null,
+        nomeAutor(x)?h('span',null,[nomeAutor(x)]):null]),
       fields.length?h('div',{class:'exp-grid'},fields.map(function(p){return h('div',null,[h('span',{class:'lbl'},[p[0]]),h('p',null,[p[1]])])})):null,
       h('div',{class:'meta'},[h('span',null,['pasta sugerida']),h('span',{class:'folder'},[fn]),
         h('button',{class:'btn small ghost',type:'button',onclick:function(){
@@ -428,16 +483,18 @@ function renderTar(list){
     var l=h('div',{class:'list'});
     ts.forEach(function(x){
       var atras=x.prazo&&x.prazo<t0&&x.status!=='feito';
-      var card=h('div',{class:'card',draggable:'true'},[
+      var mexe=podeEditar(x);
+      var card=h('div',{class:'card',draggable:mexe?'true':null},[
         h('div',{class:'t'},[x.titulo]),
         h('div',{class:'meta',style:'font:12px var(--mono);color:var(--ink2);display:flex;gap:8px;flex-wrap:wrap'},[
           h('span',{class:'badge'},[label(CAT_TAR,x.categoria)]),
-          x.prazo?h('span',{class:atras?'over':''},[(atras?'atrasada · ':'até ')+fmtDate(x.prazo)]):null]),
+          x.prazo?h('span',{class:atras?'over':''},[(atras?'atrasada · ':'até ')+fmtDate(x.prazo)]):null,
+          nomeAutor(x)?h('span',null,[nomeAutor(x)]):null]),
         h('div',{class:'acts',style:'display:flex;gap:4px;flex-wrap:wrap'},[
-          ci>0?h('button',{class:'btn small ghost',type:'button','aria-label':'Mover para '+STATUS_TAR[ci-1][1],onclick:function(){move(x,STATUS_TAR[ci-1][0])}},['←']):null,
-          ci<2?h('button',{class:'btn small ghost',type:'button','aria-label':'Mover para '+STATUS_TAR[ci+1][1],onclick:function(){move(x,STATUS_TAR[ci+1][0])}},['→']):null,
-          h('button',{class:'btn small ghost',type:'button',onclick:function(){openForm('tarefa',x)}},['Editar']),
-          h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDel(x.id,'tarefa')}},['Apagar'])])]);
+          mexe&&ci>0?h('button',{class:'btn small ghost',type:'button','aria-label':'Mover para '+STATUS_TAR[ci-1][1],onclick:function(){move(x,STATUS_TAR[ci-1][0])}},['←']):null,
+          mexe&&ci<2?h('button',{class:'btn small ghost',type:'button','aria-label':'Mover para '+STATUS_TAR[ci+1][1],onclick:function(){move(x,STATUS_TAR[ci+1][0])}},['→']):null,
+          mexe?h('button',{class:'btn small ghost',type:'button',onclick:function(){openForm('tarefa',x)}},['Editar']):null,
+          podeApagar(x)?h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDel(x.id,'tarefa')}},['Apagar']):null])]);
       card.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',x.id);e.dataTransfer.effectAllowed='move'});
       l.appendChild(card);
     });
@@ -445,7 +502,7 @@ function renderTar(list){
     col.appendChild(l);
     col.addEventListener('dragover',function(e){e.preventDefault();col.classList.add('drop')});
     col.addEventListener('dragleave',function(){col.classList.remove('drop')});
-    col.addEventListener('drop',function(e){e.preventDefault();col.classList.remove('drop');var it=find(e.dataTransfer.getData('text/plain'));if(it&&it.status!==st[0])move(it,st[0])});
+    col.addEventListener('drop',function(e){e.preventDefault();col.classList.remove('drop');var it=find(e.dataTransfer.getData('text/plain'));if(it&&it.status!==st[0]){if(podeEditar(it))move(it,st[0]);else toast('Só quem criou a tarefa (ou o dono do projeto) pode movê-la.')}});
     board.appendChild(col);
   });
   list.appendChild(board);
@@ -458,7 +515,7 @@ function renderIdeias(list){
   if(!rows.length){list.className='list';list.appendChild(ofKind('ideia').length?empty('Nada por aqui','Nenhuma ideia desse tipo.'):empty('Nenhuma ideia ainda','Anote antes de esquecer. Depois você transforma em tarefa ou experimento.'));return}
   rows.forEach(function(x){
     var btns=[];
-    if(!x.convertida){
+    if(!x.convertida&&podeEditar(x)){
       btns.push(h('button',{class:'btn small',type:'button',onclick:function(){
         put({id:uid(),proj:curProj,kind:'tarefa',titulo:x.texto.split('\n')[0].slice(0,140),categoria:x.tipo==='hipotese'?'outro':x.tipo,prazo:'',status:'afazer',ordem:Date.now()});
         put(Object.assign({},x,{convertida:'tarefa'}));toast('Tarefa criada em A fazer');
@@ -469,10 +526,11 @@ function renderIdeias(list){
         put(Object.assign({},x,{convertida:'experimento'}));toast('Experimento planejado criado');
       }},['Virar experimento']));
     }
-    btns.push(h('button',{class:'btn small',type:'button',onclick:function(){openForm('ideia',x)}},['Editar']));
-    btns.push(h('button',{class:'btn small',type:'button',onclick:function(){confirmDel(x.id,'ideia')}},['Apagar']));
+    if(podeEditar(x))btns.push(h('button',{class:'btn small',type:'button',onclick:function(){openForm('ideia',x)}},['Editar']));
+    if(podeApagar(x))btns.push(h('button',{class:'btn small',type:'button',onclick:function(){confirmDel(x.id,'ideia')}},['Apagar']));
     list.appendChild(h('article',{class:'idea'},[
       h('div',{class:'tp'},[label(TIPO_IDEIA,x.tipo)]),
+      nomeAutor(x)?h('div',{class:'done'},[nomeAutor(x)]):null,
       h('p',null,[x.texto]),
       (function(){
         var a=x.artigo?find(x.artigo):null;
@@ -526,7 +584,7 @@ function confirmDelProj(id){
   var p=projById(id);if(!p)return;
   var c=countsFor(id);
   confirmAction('Apagar o projeto “'+(p.nome||'sem nome')+'”?',
-    c.total?('Tudo dentro dele será apagado: '+pl(c.ler,'leitura','leituras')+' (com os PDFs anexados), '+pl(c.exp,'experimento','experimentos')+', tarefas e '+pl(c.ideias,'ideia','ideias')+'. Isso não pode ser desfeito.'):'O projeto está vazio. Isso não pode ser desfeito.',
+    c.total?('Tudo dentro dele será apagado: '+pl(c.ler,'leitura','leituras')+' (com os PDFs anexados), '+pl(c.exp,'experimento','experimentos')+', tarefas e '+pl(c.ideias,'ideia','ideias')+'. Isso não pode ser desfeito.'+(equipeDe(id).length?' Os colaboradores perdem o acesso.':'')):'O projeto está vazio. Isso não pode ser desfeito.',
     'Apagar projeto',async function(){
       var mine=items.filter(function(x){return isWork(x)&&projOf(x)===id});
       for(var i=0;i<mine.length;i++){await del(mine[i].id)}
@@ -540,13 +598,18 @@ function projCard(p){
   var stats=[h('span',null,[pl(c.ler,'leitura','leituras')]),h('span',null,[pl(c.exp,'experimento','experimentos')]),h('span',null,[c.fazendo+' em andamento'])];
   if(c.atras)stats.push(h('span',{class:'over'},[pl(c.atras,'atrasada','atrasadas')]));
   stats.push(h('span',null,[pl(c.ideias,'ideia','ideias')]));
+  var papel=papelDe(p.id),n=equipeDe(p.id).length;
+  if(papel!=='dono')stats.push(h('span',{class:'badge'},['de '+(p._autor||'').split('@')[0]+' · '+NOME_PAPEL[papel]]));
+  else if(n)stats.push(h('span',{class:'badge'},[pl(n,'colaborador','colaboradores')]));
   var card=h('article',{class:'item proj',tabindex:'0',role:'link','aria-label':'Abrir projeto '+(p.nome||'sem nome')},[
     h('h3',null,[p.nome||'Projeto sem nome']),
     h('div',{class:'meta'},stats),
-    h('div',{class:'acts'},[
+    h('div',{class:'acts'},papel==='dono'?[
       h('button',{class:'btn small',type:'button',onclick:function(){openForm('projeto',p)}},['Editar']),
+      mode==='nuvem'?h('button',{class:'btn small ghost',type:'button',onclick:function(){openEquipe(p.id)}},['Compartilhar']):null,
       h('button',{class:'btn small ghost',type:'button',onclick:function(){put(Object.assign({},p,{arquivado:!p.arquivado}))}},[p.arquivado?'Reativar':'Arquivar']),
-      h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDelProj(p.id)}},['Apagar'])])]);
+      h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmDelProj(p.id)}},['Apagar'])
+    ]:[h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmSair(p.id)}},['Sair do projeto'])])]);
   card.addEventListener('click',function(e){if(e.target.closest('button,a'))return;navTo(p.id,'leitura')});
   card.addEventListener('keydown',function(e){if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();navTo(p.id,'leitura')}});
   return card;
@@ -570,7 +633,7 @@ function renderHome(v){
 }
 function render(){
   var ae=document.activeElement;
-  if(ae&&ae.classList&&ae.classList.contains('esc-ta')&&tab==='escrita'&&curProj&&projById(curProj)&&document.body.contains(ae))return;
+  if(ae&&ae.classList&&ae.classList.contains('esc-ta')&&!ae.readOnly&&tab==='escrita'&&curProj&&projById(curProj)&&podeCriar()&&document.body.contains(ae))return;
   flushEsc();
   var v=$('view');
   var p=curProj?projById(curProj):null;
@@ -580,10 +643,15 @@ function render(){
   }
   var home=!curProj;
   $('voltar').hidden=home;$('home-t').hidden=!home;
+  if(home||loading)$('compart').hidden=true;
   $('nome').hidden=home||loading;$('pergunta').hidden=home||loading;
   $('pulse').hidden=home||loading;$('tabs').hidden=home||loading;
   if(loading){$('voltar').hidden=false;v.textContent='';v.appendChild(empty('Abrindo o projeto…','Só um instante.'));return}
+  $('compart').hidden=home||loading||mode!=='nuvem';
   if(home){v.textContent='';renderHome(v);return}
+  var dono=papelDe(curProj)==='dono';
+  $('compart').textContent=dono?'Compartilhar':'Colaboradores · você é '+NOME_PAPEL[papelDe(curProj)];
+  $('nome').readOnly=!dono;$('pergunta').readOnly=!dono;
   if(!(ae&&(ae.id==='nome'||ae.id==='pergunta'))){$('nome').value=p.nome||'';$('pergunta').value=p.pergunta||''}
   renderTabs();renderPulse();
   var keepSearch=ae&&ae.type==='search'&&v.contains(ae);
@@ -593,11 +661,11 @@ function render(){
   else if(tab==='ideia')v.appendChild(toolbar('ideia',TIPO_IDEIA,'Nova ideia'));
   else if(tab==='escrita'){
     v.appendChild(h('div',{class:'bar'},[h('span',{style:'color:var(--ink2);font-size:14px;flex:1'},['Escreva cada parte do artigo. O texto é salvo enquanto você digita.']),
-      h('button',{class:'btn',type:'button',onclick:function(){openForm('escrita')}},['Nova seção']),
+      podeCriar()?h('button',{class:'btn',type:'button',onclick:function(){openForm('escrita')}},['Nova seção']):null,
       h('button',{class:'btn',type:'button',onclick:copiarEscrita},['Copiar tudo'])]));
   }else{
     var bar=h('div',{class:'bar'},[h('span',{style:'color:var(--ink2);font-size:14px;flex:1'},['Arraste os cartões ou use as setas. Mantenha no máximo '+WIP+' em “Fazendo”.']),
-      h('button',{class:'btn primary',type:'button',onclick:function(){openForm('tarefa')}},['Nova tarefa'])]);
+      podeCriar()?h('button',{class:'btn primary',type:'button',onclick:function(){openForm('tarefa')}},['Nova tarefa']):null]);
     v.appendChild(bar);
   }
   var list=h('div',{id:'lista',class:'list'});v.appendChild(list);
@@ -606,7 +674,7 @@ function render(){
 }
 
 /* ---------- escrita: seções do artigo ---------- */
-var escSel='introducao',escTimer=null,escPend=null;
+var escSel='introducao',escTimer=null,escPend=null,escEd=null;
 function palavras(t){var m=(t||'').trim().match(/\S+/g);return m?m.length:0}
 function secoes(){
   var docs=ofKind('escrita'),out=[];
@@ -621,12 +689,34 @@ async function persistSilent(o){
   o=clean(o);delete o.virtual;
   var i=items.findIndex(function(x){return x.id===o.id});
   if(i>=0)items[i]=o;else items.push(o);
-  if(mode==='nuvem'){try{await col.doc(o.id).set(o)}catch(e){toast('Não consegui salvar na nuvem. Tente de novo.')}}
+  if(mode==='nuvem'){try{await col.doc(o.id).set(o)}catch(e){toast(erroSalvar(e))}}
   else saveLocal();
 }
 function flushEsc(){
   if(!escPend)return;
-  clearTimeout(escTimer);var o=escPend;escPend=null;persistSilent(o);
+  clearTimeout(escTimer);var o=escPend;escPend=null;if(escEd)escEd.enviado=o.texto;persistSilent(o);
+}
+/* o que outra pessoa escreveu entra na caixa aberta, sem perder o que está sendo digitado */
+function sincronizarEscrita(){
+  var e=escEd;
+  if(!e||!e.ta.isConnected||tab!=='escrita')return;
+  var doc=secoes().filter(function(x){return (x.chave||x.id)===e.sec})[0];
+  if(!doc)return;
+  var s=doc.texto||'';
+  if(s===e.base)return;
+  if(s===e.enviado){e.base=s;return}
+  var r=window.cadernoJuntar.texto(e.enviado!=null?e.enviado:e.base,e.ta.value,s);
+  var antes=e.ta.value,ini=e.ta.selectionStart,fim=e.ta.selectionEnd;
+  e.base=s;e.enviado=null;
+  if(r.texto!==antes){
+    var ajusta=function(p){
+      var i=0;while(i<antes.length&&i<r.texto.length&&antes[i]===r.texto[i])i++;
+      return p<=i?p:Math.max(i,p+r.texto.length-antes.length);
+    };
+    e.ta.value=r.texto;e.ta.setSelectionRange(ajusta(ini),ajusta(fim));
+  }
+  e.atualizar(doc,r.texto);
+  if(r.conflito)toast('Vocês mexeram no mesmo trecho: as duas versões foram mantidas.');
 }
 function copiarEscrita(){
   flushEsc();
@@ -650,19 +740,31 @@ function renderEscrita(list){
   var cnt=h('span',{class:'meta'},[pl(palavras(cur.texto),'palavra','palavras')]);
   var ta=h('textarea',{class:'esc-ta','aria-label':cur.titulo,placeholder:'Escreva aqui a seção “'+cur.titulo+'”.',spellcheck:'true'});
   ta.value=cur.texto||'';
+  var escreve=podeCriar();
+  if(!escreve)ta.readOnly=true;
   var saved=h('span',{class:'meta'},['']);
-  ta.addEventListener('input',function(){
-    cur=Object.assign({},cur,{texto:ta.value,atualizado:Date.now()});
-    cnt.textContent=pl(palavras(ta.value),'palavra','palavras');
+  function agendar(){
     saved.textContent='Salvando…';
     escPend=cur;clearTimeout(escTimer);
-    escTimer=setTimeout(function(){var o=escPend;escPend=null;if(o)persistSilent(o).then(function(){saved.textContent='Salvo'})},700);
+    escTimer=setTimeout(function(){var o=escPend;escPend=null;if(o){if(escEd)escEd.enviado=o.texto;persistSilent(o).then(function(){saved.textContent='Salvo'})}},700);
+  }
+  escEd={ta:ta,sec:escSel,base:cur.texto||'',enviado:null,atualizar:function(doc,texto){
+    cur=Object.assign({},doc,{texto:texto});
+    cnt.textContent=pl(palavras(texto),'palavra','palavras');
+    if(texto!==(doc.texto||''))agendar();
+    else if(escPend){clearTimeout(escTimer);escPend=null;saved.textContent='Salvo'}
+  }};
+  ta.addEventListener('input',function(){
+    if(!escreve)return;
+    cur=Object.assign({},cur,{texto:ta.value,atualizado:Date.now()});
+    cnt.textContent=pl(palavras(ta.value),'palavra','palavras');
+    agendar();
   });
   var head=h('div',{class:'esc-h'},[
     h('h2',null,[cur.titulo]),
-    h('div',{class:'chips'},STATUS_ESC.map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':String((cur.status||'rascunho')===o[0]),onclick:function(){flushEsc();put(Object.assign({},cur,{status:o[0],virtual:undefined}))}},[o[1]])}))]);
+    h('div',{class:'chips'},STATUS_ESC.map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':String((cur.status||'rascunho')===o[0]),disabled:!escreve,onclick:function(){flushEsc();put(Object.assign({},cur,{status:o[0],virtual:undefined}))}},[o[1]])}))]);
   var foot=h('div',{class:'esc-f'},[cnt,saved,h('span',{class:'sp'}),
-    cur.virtual?null:(!cur.chave?h('button',{class:'btn small',type:'button',onclick:function(){confirmDel(cur.id,'seção')}},['Apagar seção']):null)]);
+    cur.virtual?null:(!cur.chave&&podeApagar(cur)?h('button',{class:'btn small',type:'button',onclick:function(){confirmDel(cur.id,'seção')}},['Apagar seção']):null)]);
   list.appendChild(h('div',{class:'esc'},[nav,h('div',{class:'esc-ed'},[head,ta,foot])]));
 }
 
@@ -716,9 +818,9 @@ function toBase64(file){
   });
 }
 /* tipos que a plataforma não guarda direto são guardados como texto base64 e restaurados no download */
-async function uploadEncoded(file){
+async function uploadEncoded(file,x){
   var b64=await toBase64(file);
-  return assetsApi.upload(new Blob([b64],{type:'text/plain'}),{type:'text/plain'});
+  return assetsApi.upload(new Blob([b64],{type:'text/plain'}),{type:'text/plain',projeto:projOf(x),item:x.id});
 }
 /* o backup tem tudo do caderno sem criptografia: ele nunca é enviado para a conta */
 async function ehBackup(f){
@@ -735,7 +837,7 @@ async function attachFiles(x,files){
     try{
       if(ct&&f.size<=32*1048576){
         try{
-          var up=await assetsApi.upload(f,{type:ct});
+          var up=await assetsApi.upload(f,{type:ct,projeto:projOf(x),item:x.id});
           rec={id:uid(),tipo:'arquivo',nome:f.name,asset:up.id,bytes:up.sizeBytes,ctype:up.contentType||ct};
         }catch(err){
           /* texto que não está em UTF-8 cai no armazenamento codificado */
@@ -744,7 +846,7 @@ async function attachFiles(x,files){
       }
       if(!rec){
         if(f.size>MAX_ENC){erros.push(f.name+': passa de '+(MAX_ENC/1048576)+' MB, use “Adicionar link”');continue}
-        var up2=await uploadEncoded(f);
+        var up2=await uploadEncoded(f,x);
         rec={id:uid(),tipo:'arquivo',nome:f.name,asset:up2.id,bytes:f.size,ctype:'application/octet-stream',cod:'b64'};cods++;
       }
       novos.push(rec);
@@ -822,7 +924,7 @@ function anexosBlock(x){
         row.appendChild(h('span',null,[a.nome||'arquivo']));
         if(a.bytes)row.appendChild(h('span',{class:'sz'},[fmtSize(a.bytes)]));
         row.appendChild(h('button',{class:'btn small',type:'button',onclick:function(){downloadAnexo(a)}},['Baixar']));
-        row.appendChild(h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+(a.nome||'anexo'),onclick:function(){removeAnexo(x,a)}},['Remover']));
+        if(podeEditar(x))row.appendChild(h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+(a.nome||'anexo'),onclick:function(){removeAnexo(x,a)}},['Remover']));
         box.appendChild(row);return;
       }
       if(/^image\//.test(a.ctype||'')){row.appendChild(h('a',{href:href,target:'_blank',rel:'noopener noreferrer','aria-label':'Abrir '+a.nome},[h('img',{src:href,alt:a.nome,loading:'lazy'})]))}
@@ -830,13 +932,13 @@ function anexosBlock(x){
       row.appendChild(h('a',{href:href,target:'_blank',rel:'noopener noreferrer'},[a.nome||'arquivo']));
       if(a.bytes)row.appendChild(h('span',{class:'sz'},[fmtSize(a.bytes)]));
     }
-    row.appendChild(h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+(a.nome||'anexo'),onclick:function(){removeAnexo(x,a)}},['Remover']));
+    if(podeEditar(x))row.appendChild(h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+(a.nome||'anexo'),onclick:function(){removeAnexo(x,a)}},['Remover']));
     box.appendChild(row);
   });
   var acts=h('div',{class:'acts',style:'display:flex;gap:6px;flex-wrap:wrap'},[
     assetsApi?h('button',{class:'btn small',type:'button',onclick:function(){pickAny(function(f){attachFiles(x,f)})}},['Anexar arquivo']):null,
     h('button',{class:'btn small',type:'button',onclick:function(){openLinkForm(x)}},['Adicionar link'])]);
-  box.appendChild(acts);
+  if(podeEditar(x))box.appendChild(acts);
   return box;
 }
 
@@ -846,6 +948,7 @@ function uploadMsg(err){
   var c=err&&err.code;
   if(c==='too_large')return 'O PDF passa de 32 MB.';
   if(c==='quota_or_state')return 'O armazenamento está cheio.';
+  if(c==='sem_permissao')return 'Você não tem permissão para enviar arquivos neste item.';
   if(c==='unsupported_type')return 'Esse arquivo não é um PDF válido.';
   if(c==='rate_limited')return 'Muitos envios seguidos. Espere um pouco.';
   return 'Não consegui enviar o PDF.';
@@ -904,9 +1007,9 @@ async function lerMetaPdf(file){
   }catch(e){}
   return out;
 }
-async function uploadPdf(file){
+async function uploadPdf(file,projeto,item){
   if(!isPdf(file))throw {code:'unsupported_type'};
-  var up=await assetsApi.upload(file,{type:'application/pdf'});
+  var up=await assetsApi.upload(file,{type:'application/pdf',projeto:projeto,item:item});
   return {pdf:up.id,pdfNome:file.name,pdfBytes:up.sizeBytes,pagina:0,paginas:0};
 }
 function pickPdf(cb,multiple){
@@ -917,7 +1020,7 @@ function pickPdf(cb,multiple){
 async function attachPdf(x,file){
   toast('Enviando PDF…');
   try{
-    var r=await uploadPdf(file);
+    var r=await uploadPdf(file,projOf(x),x.id);
     await put(Object.assign({},find(x.id)||x,r));
     toast('PDF anexado');
   }catch(err){toast(uploadMsg(err))}
@@ -930,11 +1033,12 @@ async function importFiles(files){
   for(var i=0;i<files.length;i++){
     toast('Enviando '+(i+1)+' de '+files.length+'…');
     try{
-      var r=await uploadPdf(files[i]);
+      var novoIdLeitura=uid(),destino=curProj;
+      var r=await uploadPdf(files[i],destino,novoIdLeitura);
       var nome=files[i].name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim();
       toast('Lendo o título de '+(i+1)+' de '+files.length+'…');
       var meta=await lerMetaPdf(files[i]);
-      await put(Object.assign({id:uid(),proj:curProj,kind:'leitura',titulo:meta.titulo||nome||'Artigo sem título',autores:meta.autores||'',link:meta.link||'',status:'para-ler',relevancia:'0',criado:Date.now()+i},r));
+      await put(Object.assign({id:novoIdLeitura,proj:destino,kind:'leitura',titulo:meta.titulo||nome||'Artigo sem título',autores:meta.autores||'',link:meta.link||'',status:'para-ler',relevancia:'0',criado:Date.now()+i},r));
       ok++;
     }catch(err){fail++;lastErr=err}
   }
@@ -942,7 +1046,7 @@ async function importFiles(files){
 }
 function pdfRow(x){
   if(!x.pdf){
-    if(!assetsApi)return null;
+    if(!assetsApi||!podeEditar(x))return null;
     return h('div',{class:'pdfrow'},[h('button',{class:'btn small',type:'button',onclick:function(){pickPdf(function(f){attachPdf(x,f)},false)}},['Anexar PDF'])]);
   }
   var prog=x.paginas?' · p. '+(x.pagina||1)+' de '+x.paginas:'';
@@ -950,7 +1054,7 @@ function pdfRow(x){
     h('button',{class:'btn small primary',type:'button',onclick:function(){openReader(x.id)}},[x.pagina>1?'Continuar leitura':'Ler PDF']),
     h('a',{class:'btn small',href:'/_blob/'+x.pdf,target:'_blank',rel:'noopener noreferrer'},['Abrir em nova aba']),
     h('span',{class:'meta'},[(x.pdfNome||'artigo.pdf')+prog]),
-    assetsApi?h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmRemovePdf(x.id)}},['Remover PDF']):null]);
+    assetsApi&&podeEditar(x)?h('button',{class:'btn small ghost',type:'button',onclick:function(){confirmRemovePdf(x.id)}},['Remover PDF']):null]);
 }
 function confirmRemovePdf(id){
   var ov=h('div',{class:'ov'});
@@ -989,7 +1093,8 @@ function mergeRects(rs){
 }
 async function openReader(id){
   var x0=find(id);if(!x0||!x0.pdf)return;
-  if(x0.status==='para-ler')put(Object.assign({},x0,{status:'lendo'}));
+  var edita=podeEditar(x0),cria=podeCriar(x0.proj);
+  if(x0.status==='para-ler'&&edita)put(Object.assign({},x0,{status:'lendo'}));
   var url='/_blob/'+x0.pdf;
   var pdf=null,sizes=[],scales=[],pgs=[],rendered=[],rtok=[],tasks=[],zoom=1,cur=1,tool='sel',cor='amarelo';
   var closed=false,saveT=null,noteT=null,rafT=null,pop=null,fl=null,sideTab='ann';
@@ -1017,10 +1122,10 @@ async function openReader(id){
     h('div',{class:'rd-pg'},[
       h('button',{class:'btn small',type:'button','aria-label':'Diminuir zoom',onclick:function(){zoomBy(-0.25)}},['−']),
       h('button',{class:'btn small',type:'button','aria-label':'Aumentar zoom',onclick:function(){zoomBy(0.25)}},['+'])]),
-    h('div',{class:'rd-pg'},[mkTool('marca','Marca-texto','Selecione o texto e ele é marcado na hora'),mkTool('grifo','Grifar','Selecione o texto e ele é sublinhado na hora'),mkTool('nota','Nota','Clique na página para colocar uma nota')]),
-    h('div',{class:'rd-pg'},COLNAMES.map(function(c){return mkSw(c[0],c[1])})),
+    cria?h('div',{class:'rd-pg'},[mkTool('marca','Marca-texto','Selecione o texto e ele é marcado na hora'),mkTool('grifo','Grifar','Selecione o texto e ele é sublinhado na hora'),mkTool('nota','Nota','Clique na página para colocar uma nota')]):null,
+    cria?h('div',{class:'rd-pg'},COLNAMES.map(function(c){return mkSw(c[0],c[1])})):null,
     sideBtn,
-    x0.status!=='lido'?lidoBtn:null,
+    x0.status!=='lido'&&edita?lidoBtn:null,
     h('a',{class:'btn small',href:url,target:'_blank',rel:'noopener noreferrer',style:'text-decoration:none;color:inherit'},['Nova aba']),
     h('button',{class:'btn small primary',type:'button',onclick:close},['Fechar'])]);
 
@@ -1028,7 +1133,19 @@ async function openReader(id){
   var listBox=h('div',{class:'rd-list'});
   var ta=h('textarea',{class:'rd-write','aria-label':'Anotações livres sobre o artigo',placeholder:'Escreva aqui o que quiser sobre este artigo: resumo, dúvidas, ideias para o seu projeto…'});
   ta.value=x0.caderno||'';
-  function saveCaderno(){clearTimeout(noteT);noteT=null;var c=find(id);if(c&&(c.caderno||'')!==ta.value)put(Object.assign({},c,{caderno:ta.value}))}
+  if(!edita){ta.readOnly=true;ta.placeholder='Só quem criou a leitura (ou quem foi liberado) escreve aqui.'}
+  var cadBase=ta.value;
+  /* junta o que outra pessoa escreveu no mesmo caderno com o que está na caixa */
+  function juntarCaderno(){
+    var c=find(id);if(!c)return;
+    var s=c.caderno||'';if(s===cadBase)return;
+    ta.value=window.cadernoJuntar.texto(cadBase,ta.value,s).texto;cadBase=s;
+  }
+  function saveCaderno(){
+    clearTimeout(noteT);noteT=null;if(!edita)return;
+    juntarCaderno();var c=find(id);
+    if(c&&(c.caderno||'')!==ta.value){cadBase=ta.value;put(Object.assign({},c,{caderno:ta.value}))}
+  }
   ta.addEventListener('input',function(){clearTimeout(noteT);noteT=setTimeout(saveCaderno,900)});
   var tabA=h('button',{class:'tab',type:'button','aria-selected':'true',onclick:function(){showSide('ann')}},['Anotações']);
   var tabW=h('button',{class:'tab',type:'button','aria-selected':'false',onclick:function(){showSide('write')}},['Escrever']);
@@ -1043,7 +1160,7 @@ async function openReader(id){
 
   /* progresso de leitura */
   function persist(){
-    clearTimeout(saveT);saveT=null;
+    clearTimeout(saveT);saveT=null;if(!edita)return;
     var c=find(id);if(!c||!pdf)return;
     if(c.pagina===cur&&c.paginas===pdf.numPages)return;
     put(Object.assign({},c,{pagina:cur,paginas:pdf.numPages}));
@@ -1161,13 +1278,13 @@ async function openReader(id){
     l.forEach(function(a){
       var c=COLS[a.cor]||COLS.amarelo;
       listBox.appendChild(h('div',{class:'an'},[
-        h('div',{class:'an-h'},[h('span',{class:'dot',style:'background:'+c[0]}),h('b',null,['p. '+a.pagina]),h('span',null,[TIPOS_AN[a.tipo]||''])]),
+        h('div',{class:'an-h'},[h('span',{class:'dot',style:'background:'+c[0]}),h('b',null,['p. '+a.pagina]),h('span',null,[TIPOS_AN[a.tipo]||'']),h('span',null,[nomeAutor(a)])]),
         a.texto?h('p',{class:'q'},[a.texto.length>180?a.texto.slice(0,180)+'…':a.texto]):null,
         a.nota?h('p',null,[a.nota]):null,
         h('div',{class:'acts',style:'display:flex;gap:6px;flex-wrap:wrap'},[
           h('button',{class:'btn small',type:'button',onclick:function(){jump(a.pagina);var r=(a.rects||[])[0];if(r){var pg=pgs[a.pagina-1];body.scrollTop=pg.offsetTop+r.y*pg.offsetHeight-body.clientHeight*0.3}}},['Ir']),
-          h('button',{class:'btn small',type:'button',onclick:function(){openPop(a.id)}},['Editar']),
-          h('button',{class:'btn small ghost',type:'button',onclick:function(){del(a.id);redrawAll()}},['Apagar'])])]));
+          h('button',{class:'btn small',type:'button',onclick:function(){openPop(a.id)}},[podeEditar(a)?'Editar':'Ver']),
+          podeApagar(a)?h('button',{class:'btn small ghost',type:'button',onclick:function(){del(a.id);redrawAll()}},['Apagar']):null])]));
     });
   }
   function copySummary(){
@@ -1228,24 +1345,30 @@ async function openReader(id){
     if(!pop)return;
     var aid=pop.aid;pop.el.remove();pop=null;
     var a=find(aid);
-    if(a&&a.tipo==='nota'&&!(a.nota||'').trim()){del(aid);redrawAll()}
+    if(a&&a.tipo==='nota'&&!(a.nota||'').trim()&&souCriador(a)&&cria){del(aid);redrawAll()}
   }
   function openPop(aid,cx,cy){
     closePop();
     var a=find(aid);if(!a)return;
-    var t=h('textarea',{rows:4,placeholder:'Escreva sua anotação…','aria-label':'Anotação'});t.value=a.nota||'';
-    var sws=a.tipo==='nota'?null:h('div',{class:'rd-pg'},COLNAMES.map(function(c){
+    var mexe=podeEditar(a),notaBase=a.nota||'';
+    var t=h('textarea',{rows:4,placeholder:mexe?'Escreva sua anotação…':'Sem comentário','aria-label':'Anotação'});t.value=a.nota||'';
+    if(!mexe)t.readOnly=true;
+    var sws=a.tipo==='nota'||!mexe?null:h('div',{class:'rd-pg'},COLNAMES.map(function(c){
       return h('button',{class:'sw',type:'button',title:c[1],'aria-label':'Cor '+c[1],'aria-pressed':String((a.cor||'amarelo')===c[0]),style:'background:'+COLS[c[0]][0],onclick:function(){put(Object.assign({},find(aid),{cor:c[0]}));redrawAll();openPop(aid,cx,cy)}});
     }));
-    function saveNote(){var c=find(aid);if(c&&(c.nota||'')!==t.value.trim()){put(Object.assign({},c,{nota:t.value.trim()}));redrawAll()}}
+    function saveNote(){
+      var c=find(aid);if(!c||!mexe||t.value===notaBase)return;
+      var nova=window.cadernoJuntar.texto(notaBase,t.value.trim(),c.nota||'').texto;
+      if((c.nota||'')!==nova){put(Object.assign({},c,{nota:nova}));redrawAll()}
+    }
     var el=h('div',{class:'apop',role:'dialog','aria-label':'Anotação'},[
       a.texto?h('p',{class:'q'},[a.texto.length>140?a.texto.slice(0,140)+'…':a.texto]):h('b',null,['Nota na página '+a.pagina]),
       t,sws,
       h('div',{class:'mf'},[
-        h('button',{class:'btn small ghost',type:'button',onclick:function(){var x=aid;pop.el.remove();pop=null;del(x);redrawAll()}},['Apagar']),
+        podeApagar(a)?h('button',{class:'btn small ghost',type:'button',onclick:function(){var x=aid;pop.el.remove();pop=null;del(x);redrawAll()}},['Apagar']):h('span'),
         h('div',{style:'display:flex;gap:6px'},[
           h('button',{class:'btn small ghost',type:'button',onclick:function(){saveNote();closePop()}},['Fechar']),
-          h('button',{class:'btn small primary',type:'button',onclick:function(){saveNote();closePop()}},['Salvar'])])])]);
+          mexe?h('button',{class:'btn small primary',type:'button',onclick:function(){saveNote();closePop()}},['Salvar']):null])])]);
     var W=Math.min(320,window.innerWidth-16);
     el.style.width=W+'px';
     el.style.left=Math.max(8,Math.min(window.innerWidth-W-8,(cx==null?window.innerWidth/2-W/2:cx-W/2)))+'px';
@@ -1260,7 +1383,7 @@ async function openReader(id){
       var s=window.getSelection();
       if(s&&!s.isCollapsed&&body.contains(s.anchorNode)){
         if(tool==='marca'||tool==='grifo')makeMarks(tool);
-        else if(tool==='sel')showFloat(cx,cy);
+        else if(tool==='sel'&&cria)showFloat(cx,cy);
         return;
       }
       var prs=pageRects(),hit=null;
@@ -1287,7 +1410,7 @@ async function openReader(id){
   }
   var rt=null;function onResize(){clearTimeout(rt);rt=setTimeout(relayout,200)}
   function close(){
-    if(closed)return;closed=true;
+    if(closed)return;closed=true;leitorAtualizar=null;
     closePop();hideFloat();saveCaderno();persist();
     document.removeEventListener('keydown',onKey);window.removeEventListener('resize',onResize);
     for(var i=0;i<pgs.length;i++)rtok[i]++;
@@ -1295,6 +1418,11 @@ async function openReader(id){
     try{if(pdf)pdf.destroy()}catch(e){}
   }
   document.addEventListener('keydown',onKey);window.addEventListener('resize',onResize);
+  leitorAtualizar=function(){
+    if(closed||!pdf)return;
+    if(!find(id)){close();toast('Essa leitura não está mais disponível.');return}
+    redrawAll();if(document.activeElement!==ta)juntarCaderno();
+  };
   pgIn.addEventListener('change',function(){jump(parseInt(pgIn.value,10))});
 
   var lib=window.pdfjsLib;
@@ -1323,26 +1451,115 @@ async function openReader(id){
 (function(){
   var vw=document.getElementById('view');
   function hasFiles(e){return e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0}
-  vw.addEventListener('dragover',function(e){if(curProj&&tab==='leitura'&&assetsApi&&hasFiles(e)){e.preventDefault();vw.classList.add('dropzone-on')}});
+  vw.addEventListener('dragover',function(e){if(curProj&&tab==='leitura'&&assetsApi&&podeCriar()&&hasFiles(e)){e.preventDefault();vw.classList.add('dropzone-on')}});
   vw.addEventListener('dragleave',function(e){if(!vw.contains(e.relatedTarget))vw.classList.remove('dropzone-on')});
   vw.addEventListener('drop',function(e){
     vw.classList.remove('dropzone-on');
-    if(curProj&&tab==='leitura'&&assetsApi&&hasFiles(e)){e.preventDefault();importFiles(Array.prototype.slice.call(e.dataTransfer.files))}
+    if(curProj&&tab==='leitura'&&assetsApi&&podeCriar()&&hasFiles(e)){e.preventDefault();importFiles(Array.prototype.slice.call(e.dataTransfer.files))}
   });
 })();
 async function initAssets(){
   try{if(window.claude&&window.claude.use){assetsApi=await window.claude.use('assets');if(assetsApi)render()}}catch(e){assetsApi=null}
 }
 
+/* ---------- compartilhar e liberar ---------- */
+function janela(titulo,corpo){
+  var ov=h('div',{class:'ov'});
+  function close(){ov.remove();document.removeEventListener('keydown',onKey)}
+  function onKey(e){if(e.key==='Escape')close()}
+  document.addEventListener('keydown',onKey);
+  var m=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':titulo},[h('h2',null,[titulo]),corpo,
+    h('div',{class:'mf'},[h('span'),h('button',{class:'btn ghost',type:'button',onclick:close},['Fechar'])])]);
+  ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
+  ov.appendChild(m);document.body.appendChild(ov);
+  return close;
+}
+function erroConvite(e){
+  var c=e&&e.code;
+  if(c==='limite')return 'O limite é de 5 colaboradores por projeto.';
+  if(c==='repetido')return 'Essa pessoa já está no projeto.';
+  if(c==='email')return 'Esse e-mail não parece válido.';
+  return 'Não consegui fazer essa mudança.';
+}
+function openEquipe(pid){
+  var p=projById(pid);if(!p||!equipeApi)return;
+  var dono=papelDe(pid)==='dono',corpo=h('div',{style:'display:grid;gap:10px'});
+  var st=h('p',{class:'conta-st',role:'status'});
+  var convidado=null; /* último e-mail convidado, para oferecer a mensagem */
+  function aviso(txt,erro){st.textContent=txt;st.className='conta-st'+(erro?' err':'')}
+  async function faz(fn){aviso('Salvando…');try{await fn();aviso('');desenha();return true}catch(e){desenha();aviso(erroConvite(e),true);return false}}
+  function desenha(){
+    var l=equipeDe(pid);corpo.textContent='';
+    corpo.appendChild(h('p',{class:'meta',style:'margin:0'},[dono?'Leitor só vê. Editor cria itens, mexe no que é seu ou foi liberado e escreve na aba Escrita.':'Projeto de '+(p._autor||'outra pessoa')+'.']));
+    if(!l.length)corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Ninguém foi convidado ainda.']));
+    l.forEach(function(m){
+      var papel=h('select',{'aria-label':'Papel de '+m.email},[h('option',{value:'leitor'},['Leitor']),h('option',{value:'editor'},['Editor'])]);
+      papel.value=m.papel;
+      papel.addEventListener('change',function(){faz(function(){return equipeApi.mudar(pid,m.email,papel.value)})});
+      corpo.appendChild(h('div',{class:'pessoa'},[h('span',{class:'quem'},[m.email+(m.email===eu.email?' (você)':'')]),
+        dono?papel:h('span',{class:'badge'},[NOME_PAPEL[m.papel]]),
+        dono?h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+m.email,onclick:function(){faz(function(){return equipeApi.remover(m.dono,pid,m.email)})}},['Remover']):null]));
+    });
+    if(dono&&l.length<5){
+      var para=h('input',{type:'email',placeholder:'e-mail da conta Google','aria-label':'E-mail para convidar',maxlength:'254'});
+      var como=h('select',{'aria-label':'Papel do convidado'},[h('option',{value:'editor'},['Editor']),h('option',{value:'leitor'},['Leitor'])]);
+      var form=h('form',{class:'convite'},[para,como,h('button',{class:'btn primary',type:'submit'},['Convidar'])]);
+      form.addEventListener('submit',function(e){
+        e.preventDefault();var v=para.value.trim().toLowerCase();if(!v)return;
+        if(v===eu.email){aviso('Você já é o dono do projeto.',true);return}
+        convidado=v;
+        faz(function(){return equipeApi.convidar(pid,v,como.value)}).then(function(ok){if(!ok){convidado=null;desenha()}});
+      });
+      corpo.appendChild(form);
+    }else if(dono)corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Limite de 5 colaboradores atingido.']));
+    if(dono&&convidado&&l.some(function(m){return m.email===convidado})){
+      var site=location.origin+location.pathname;
+      var msg='Convidei você para o projeto "'+(p.nome||'sem nome')+'" no Caderno de pesquisa. Entre com a conta Google deste e-mail: '+site;
+      corpo.appendChild(h('div',{class:'pessoa'},[h('span',{class:'quem'},[convidado+' já pode entrar. O app não envia e-mail: avise a pessoa.']),
+        h('a',{class:'btn small',href:'mailto:'+encodeURIComponent(convidado)+'?subject='+encodeURIComponent('Convite para um projeto de pesquisa')+'&body='+encodeURIComponent(msg),style:'text-decoration:none'},['Escrever e-mail']),
+        h('button',{class:'btn small',type:'button',onclick:function(){try{navigator.clipboard.writeText(msg).then(function(){toast('Convite copiado')},function(){toast('Não consegui copiar')})}catch(e){toast('Não consegui copiar')}}},['Copiar convite'])]));
+    }
+    corpo.appendChild(st);
+  }
+  desenha();
+  janela(dono?'Compartilhar projeto':'Colaboradores',corpo);
+}
+function openLiberar(it){
+  var corpo=h('div',{style:'display:grid;gap:8px'});
+  var editores=equipeDe(projOf(it)).filter(function(m){return m.papel==='editor'&&m.email!==it._autor});
+  var marcados={};(it._lib||[]).forEach(function(e){marcados[e]=1});
+  corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Quem for marcado pode editar e apagar este item'+(it.kind==='leitura'?' e as anotações feitas nele.':' e os arquivos anexados.')]));
+  var caixas=editores.map(function(m){
+    var c=h('input',{type:'checkbox'});c.checked=!!marcados[m.email];
+    corpo.appendChild(h('label',{class:'pessoa'},[c,h('span',{class:'quem'},[m.email])]));
+    return [m.email,c];
+  });
+  if(!editores.length)corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Não há outros editores neste projeto.']));
+  var close;
+  corpo.appendChild(h('div',null,[h('button',{class:'btn primary',type:'button',onclick:async function(){
+    try{await col.doc(it.id).liberar(caixas.filter(function(x){return x[1].checked}).map(function(x){return x[0]}));close();toast('Permissões salvas')}
+    catch(e){toast('Não consegui salvar as permissões.')}
+  }},['Salvar'])]));
+  close=janela('Liberar edição',corpo);
+}
+function confirmSair(pid){
+  var p=projById(pid);if(!p||!equipeApi)return;
+  confirmAction('Sair do projeto “'+(p.nome||'sem nome')+'”?','Você deixa de ver o projeto. O que você criou continua nele.','Sair do projeto',async function(){
+    try{await equipeApi.remover(p._dono,pid,eu.email);if(curProj===pid)navTo(null);toast('Você saiu do projeto')}
+    catch(e){toast('Não consegui sair do projeto.')}
+  });
+}
+
 /* ---------- cabeçalho editável e exportação ---------- */
 function saveMeta(){
-  var p=curProj?projById(curProj):null;if(!p)return;
+  var p=curProj?projById(curProj):null;if(!p||papelDe(curProj)!=='dono')return;
   var nome=$('nome').value.trim(),perg=$('pergunta').value.trim();
   if((p.nome||'')===nome&&(p.pergunta||'')===perg)return;
   put(Object.assign({},p,{nome:nome,pergunta:perg}));
 }
 $('voltar').addEventListener('click',function(){navTo(null)});
 $('conta').addEventListener('click',openConta);
+$('compart').addEventListener('click',function(){if(curProj)openEquipe(curProj)});
 $('nome').addEventListener('change',saveMeta);
 $('pergunta').addEventListener('change',saveMeta);
 window.addEventListener('hashchange',function(){

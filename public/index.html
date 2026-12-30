@@ -81,6 +81,7 @@ body.sem-sessao .wrap{display:none}
     <button class="conta" id="conta" type="button" aria-label="Conta" title="Conta"></button>
     <div class="head-l">
       <button class="btn small ghost" id="voltar" type="button" hidden>← Todos os projetos</button>
+      <button class="btn small" id="compart" type="button" hidden>Compartilhar</button>
       <h1 class="home-t" id="home-t">Meus projetos de pesquisa</h1>
       <input class="title-in" id="nome" aria-label="Nome do projeto" placeholder="Nome do projeto de pesquisa" maxlength="120">
       <textarea class="q-in" id="pergunta" rows="2" aria-label="Pergunta central da pesquisa" placeholder="Pergunta central: o que este projeto quer responder?" maxlength="400"></textarea>
@@ -299,9 +300,16 @@ body{font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 .av{width:22px;height:22px;border-radius:50%;background:var(--t-blue);color:var(--t-blue-i);display:grid;place-items:center;font:600 12px var(--sans)}
 .conta-st{font-size:13px;color:var(--ink2);margin:0;min-height:1.4em}
 .conta-st.err{color:var(--warn)}
+#compart{margin:0 0 10px 8px}
+.pessoa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line);padding:6px 0}
+.pessoa .quem{flex:1;min-width:0;overflow-wrap:anywhere}
+.pessoa select,.convite select,.convite input{padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--soft)}
+.convite{display:flex;gap:8px;flex-wrap:wrap}.convite input{flex:1 1 180px;min-width:0}
+.esc-ta[readonly]{background:var(--soft)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="config.js"></script>
+<script src="js/juntar.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

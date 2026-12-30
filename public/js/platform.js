@@ -1,5 +1,5 @@
 /* Camada que dá ao caderno o mesmo contrato que ele tinha dentro do Claude
-   (window.claude.use('db' | 'user' | 'assets' | 'downloads')),
+   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'equipe')),
    agora sobre o Supabase. */
 
 const BUCKET = 'arquivos';
@@ -8,114 +8,275 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
   const uid = usuario.id;
   const f0 = (opcoes.fetch || window.fetch).bind(window);
 
-  /* ---------- db: um documento por item, na tabela public.docs ---------- */
+  const email = (usuario.email || '').toLowerCase();
+  const COLS = 'user_id,id,data,criado_por,autor,liberados,versao';
+  const INTERVALO = opcoes.intervalo || 15000;
+
+  /* ---------- db: um documento por item, na tabela public.docs ----------
+     Cada gravação confere a versão do registro (transação otimista). Se outra
+     pessoa gravou antes, as duas mudanças são juntadas e a gravação se repete. */
+  const J = () => window.cadernoJuntar;
+  const linhas = new Map();    /* id -> o que o banco tem */
+  const pendentes = new Map(); /* id -> gravação daqui ainda em andamento */
+  const meus = new Map();      /* id -> {dados, v}: a última coisa que este navegador gravou */
+  const filas = new Map();     /* id -> gravações do mesmo item, uma por vez */
+  let membros = [];
+  let avisar = () => {};       /* entrega o estado atual ao app */
+  let aoJuntar = () => {};
+  let mexidos = new Set();     /* itens gravados durante uma conferência */
+
+  const limpa = (o) => { const r = {}; Object.keys(o).forEach(k => { if (k.charAt(0) !== '_' && o[k] !== undefined) r[k] = o[k]; }); return r; };
+
+  function guardar(l) {
+    const antes = linhas.get(l.id);
+    if (antes && antes.v >= l.versao) return false;
+    const hist = antes ? antes.hist : new Map();
+    hist.set(l.versao, l.data);
+    if (hist.size > 8) hist.delete(hist.keys().next().value);
+    linhas.set(l.id, { dados: l.data, dono: l.user_id, por: l.criado_por, autor: l.autor, lib: l.liberados || [], v: l.versao, hist });
+    return true;
+  }
+  function donoDoProjeto(projeto) {
+    const r = linhas.get(projeto) || pendentes.get(projeto);
+    return r ? r.dono : uid;
+  }
+  async function buscar(id) {
+    const { data, error } = await sb.from('docs').select(COLS).in('id', [id]);
+    if (error) throw error;
+    return data[0] || null;
+  }
+  function naFila(id, fn) {
+    const p = (filas.get(id) || Promise.resolve()).catch(() => {}).then(fn);
+    filas.set(id, p);
+    return p;
+  }
+
+  async function gravar(id, meu, vBase) {
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      const r = linhas.get(id);
+      if (!r) {
+        const dono = meu.kind === 'projeto' ? uid : donoDoProjeto(meu.proj);
+        const { data, error } = await sb.from('docs').insert({ user_id: dono, id, data: meu }).select(COLS);
+        if (!error) { guardar(data[0]); meus.set(id, { dados: meu, v: data[0].versao }); return; }
+        if (error.code !== '23505') throw error.code === '42501' ? { code: 'sem_permissao' } : error;
+        const existe = await buscar(id); /* outra pessoa criou o mesmo item primeiro */
+        if (!existe) throw { code: 'sem_permissao' };
+        guardar(existe);
+        continue;
+      }
+      const u = meus.get(id);
+      let base = u && u.v > (vBase || 0) ? u.dados : r.hist.get(vBase);
+      if (!base && !vBase && meu.kind === 'escrita') base = { texto: '' };
+      let enviar = meu;
+      if (base && !J().igual(base, r.dados)) {
+        const j = J().registro(base, meu, r.dados);
+        enviar = j.dados;
+        if (j.conflito) aoJuntar();
+      }
+      const { data, error } = await sb.from('docs').update({ data: enviar })
+        .eq('user_id', r.dono).eq('id', id).eq('versao', r.v).select(COLS);
+      if (error) throw error.code === '42501' ? { code: 'sem_permissao' } : error;
+      if (data.length) { guardar(data[0]); meus.set(id, { dados: meu, v: data[0].versao }); return; }
+      /* nada gravado: mudou, foi apagado ou não há permissão */
+      const atual = await buscar(id);
+      if (!atual) { linhas.delete(id); throw { code: 'apagado' }; }
+      if (atual.versao === r.v) throw { code: 'sem_permissao' };
+      guardar(atual);
+    }
+    throw { code: 'ocupado' };
+  }
+
+  async function gravarComEstado(id, dados, meta, fn) {
+    mexidos.add(id);
+    const p = pendentes.get(id) || Object.assign({ n: 0 }, meta);
+    p.dados = dados; p.n++;
+    pendentes.set(id, p);
+    try { await naFila(id, fn); }
+    finally {
+      mexidos.add(id);
+      if (--p.n === 0 && pendentes.get(id) === p) pendentes.delete(id);
+      avisar();
+    }
+  }
+
+  let conferindo = null;
+  function sincronizar() {
+    if (!conferindo) conferindo = conferir().finally(() => { conferindo = null; });
+    return conferindo;
+  }
+  async function paginas(consulta) {
+    const tudo = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await consulta().range(de, de + 999);
+      if (error) throw error;
+      tudo.push(...data);
+      if (data.length < 1000) return tudo;
+    }
+  }
+  async function conferir() {
+    mexidos = new Set();
+    let mudou = false;
+    const vistos = await paginas(() => sb.from('docs').select('id,versao').order('id'));
+    const faltam = vistos.filter(x => !linhas.has(x.id) || linhas.get(x.id).v < x.versao).map(x => x.id);
+    for (let i = 0; i < faltam.length; i += 100) {
+      const { data, error } = await sb.from('docs').select(COLS).in('id', faltam.slice(i, i + 100));
+      if (error) throw error;
+      data.forEach(l => { if (guardar(l)) mudou = true; });
+    }
+    const ids = new Set(vistos.map(x => x.id));
+    [...linhas.keys()].forEach(id => {
+      if (!ids.has(id) && !mexidos.has(id) && !pendentes.has(id)) { linhas.delete(id); meus.delete(id); mudou = true; }
+    });
+    const m = await sb.from('membros').select('dono,projeto,email,papel').order('criado_em');
+    if (m.error) throw m.error;
+    if (!J().igual(m.data, membros)) { membros = m.data; mudou = true; }
+    if (mudou) avisar();
+  }
+
   const db = {
     collection() {
-      /* cópia local do que está no banco; cada gravação ou exclusão feita aqui
-         entra nela na hora, sem esperar o aviso do Realtime (que não chega nas
-         exclusões, por causa do filtro por usuário) */
-      const mapa = new Map();
-      const enviadas = new Map(); /* id -> horários das gravações feitas aqui */
-      const ultima = new Map();   /* id -> horário da mais recente; null se apagado */
-      /* aviso atrasado de uma gravação nossa que já foi substituída ou apagada */
-      const atrasado = (r) => {
-        const t = Date.parse(r.updated_at);
-        return enviadas.has(r.id) && enviadas.get(r.id).has(t) && ultima.get(r.id) !== t;
-      };
-      /* muda a cópia local e devolve como desfazer, caso o banco recuse */
-      function mudar(id, valor, quando) {
-        const tinha = mapa.has(id), antes = mapa.get(id), quandoAntes = ultima.get(id);
-        if (valor === undefined) mapa.delete(id); else mapa.set(id, valor);
-        ultima.set(id, quando);
-        return () => {
-          if (ultima.get(id) !== quando) return; /* já houve outra mudança depois */
-          if (tinha) mapa.set(id, antes); else mapa.delete(id);
-          ultima.set(id, quandoAntes);
-        };
-      }
       return {
         doc(id) {
           return {
             async set(obj) {
-              const agora = new Date();
-              if (!enviadas.has(id)) enviadas.set(id, new Set());
-              enviadas.get(id).add(agora.getTime());
-              const desfazer = mudar(id, obj, agora.getTime());
-              const { error } = await sb.from('docs').upsert({
-                user_id: uid, id, data: obj, updated_at: agora.toISOString()
-              });
-              if (error) { desfazer(); throw error; }
+              const meu = limpa(obj), r = linhas.get(id);
+              const meta = r || pendentes.get(id) || { dono: meu.kind === 'projeto' ? uid : donoDoProjeto(meu.proj), por: uid, autor: email, lib: [] };
+              await gravarComEstado(id, meu, { dono: meta.dono, por: meta.por, autor: meta.autor, lib: meta.lib }, () => gravar(id, meu, obj._v));
             },
             async delete() {
-              const desfazer = mudar(id, undefined, null);
-              const { error } = await sb.from('docs').delete().eq('user_id', uid).eq('id', id);
-              if (error) { desfazer(); throw error; }
+              const r = linhas.get(id) || pendentes.get(id);
+              if (!r) return;
+              await gravarComEstado(id, null, { dono: r.dono, por: r.por, autor: r.autor, lib: r.lib }, async () => {
+                const l = linhas.get(id);
+                if (!l) return;
+                const { data, error } = await sb.from('docs').delete().eq('user_id', l.dono).eq('id', id).select('id');
+                if (error) throw error;
+                if (!data.length && await buscar(id)) throw { code: 'sem_permissao' };
+                linhas.delete(id); meus.delete(id);
+              });
+            },
+            /* quem criou (ou o dono do projeto) libera a edição para outros e-mails */
+            async liberar(lista) {
+              const l = linhas.get(id);
+              if (!l) throw { code: 'apagado' };
+              await naFila(id, async () => {
+                const { data, error } = await sb.from('docs').update({ liberados: lista })
+                  .eq('user_id', l.dono).eq('id', id).select(COLS);
+                if (error || !data.length) throw { code: 'sem_permissao' };
+                guardar(data[0]);
+              });
+              avisar();
             }
           };
         },
         onSnapshot(cb, errCb) {
-          let canal = null, vivo = true;
-          const emitir = () => cb({
-            docs: [...mapa].map(([id, d]) => ({ id, data: () => d, exists: true })),
-            metadata: { fromCache: false }
-          });
+          let canal = null, relogio = null, vivo = true;
+          const emitir = () => {
+            const docs = [];
+            new Set([...linhas.keys(), ...pendentes.keys()]).forEach(id => {
+              const p = pendentes.get(id), r = linhas.get(id);
+              if (p && p.dados === null) return;
+              const m = r || p, dados = p ? p.dados : r.dados;
+              const extra = { _dono: m.dono, _por: m.por, _autor: m.autor, _lib: m.lib, _v: r ? r.v : 0 };
+              docs.push({ id, data: () => Object.assign({}, dados, extra), exists: true });
+            });
+            cb({ docs, membros: membros.slice(), metadata: { fromCache: false } });
+          };
+          const conferirSe = () => { if (vivo && document.visibilityState !== 'hidden') sincronizar().catch(() => {}); };
           (async () => {
             try {
-              for (let de = 0; ; de += 1000) {
-                const { data, error } = await sb.from('docs').select('id,data').eq('user_id', uid).range(de, de + 999);
-                if (error) throw error;
-                data.forEach(r => mapa.set(r.id, r.data));
-                if (data.length < 1000) break;
-              }
+              avisar = emitir;
+              await sincronizar();
               if (!vivo) return;
               emitir();
+              /* sem filtro: o RLS só entrega o que esta pessoa pode ver */
               canal = sb.channel('docs-' + uid)
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, (p) => {
-                  if (p.eventType === 'DELETE') {
-                    if (!p.old || p.old.user_id !== uid) return;
-                    mapa.delete(p.old.id);
-                  } else if (p.new && p.new.user_id === uid && !atrasado(p.new)) {
-                    mapa.set(p.new.id, p.new.data);
-                  }
-                  emitir();
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, (p) => {
+                  if (p.eventType === 'DELETE' || !p.new) return;
+                  if (!p.new.data) conferirSe();
+                  else if (guardar(p.new)) { mexidos.add(p.new.id); emitir(); }
                 })
                 .subscribe();
+              /* exclusões e saídas de projeto não geram aviso: conferir de tempos em tempos */
+              relogio = setInterval(conferirSe, INTERVALO);
+              window.addEventListener('focus', conferirSe);
+              document.addEventListener('visibilitychange', conferirSe);
             } catch (e) { if (errCb) errCb(e); }
           })();
-          return () => { vivo = false; if (canal) sb.removeChannel(canal); };
+          return () => {
+            vivo = false; clearInterval(relogio);
+            window.removeEventListener('focus', conferirSe);
+            document.removeEventListener('visibilitychange', conferirSe);
+            if (canal) sb.removeChannel(canal);
+          };
         }
       };
-    }
+    },
+    aoJuntar(fn) { aoJuntar = fn; }
   };
 
-  /* ---------- assets: PDFs e anexos no Storage (bucket privado) ---------- */
-  const urls = new Map();
+  /* ---------- membros: convites de cada projeto ---------- */
+  const erroConvite = (e) => ({ code: e.code === 'P0001' ? 'limite' : e.code === '23505' ? 'repetido' : e.code === '23514' ? 'email' : 'sem_permissao' });
+  async function depois(consulta, erro) {
+    const { error } = await consulta;
+    if (error) throw erro(error);
+    if (conferindo) await conferindo.catch(() => {});
+    await sincronizar();
+  }
+  const equipe = {
+    convidar: (projeto, para, papel) => depois(sb.from('membros').insert({ projeto, email: para.trim().toLowerCase(), papel }), erroConvite),
+    mudar: (projeto, para, papel) => depois(sb.from('membros').update({ papel }).eq('dono', uid).eq('projeto', projeto).eq('email', para), erroConvite),
+    remover: (dono, projeto, para) => depois(sb.from('membros').delete().eq('dono', dono).eq('projeto', projeto).eq('email', para), erroConvite)
+  };
+
+  /* ---------- assets: PDFs e anexos no Storage (bucket privado) ----------
+     Caminho: <quem enviou>/<id>. A tabela arquivos diz a qual projeto pertence. */
+  const urls = new Map(), caminhos = new Map();
   function novoId() {
     return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '');
   }
+  async function caminho(id) {
+    if (!caminhos.has(id)) {
+      const { data, error } = await sb.from('arquivos').select('enviado_por').eq('id', id);
+      if (error) throw error;
+      if (!data.length) return uid + '/' + id;
+      caminhos.set(id, data[0].enviado_por + '/' + id);
+    }
+    return caminhos.get(id);
+  }
   const assets = {
     async upload(arquivo, o = {}) {
-      const id = novoId();
-      const { error } = await sb.storage.from(BUCKET).upload(uid + '/' + id, arquivo, {
+      const id = novoId(), onde = uid + '/' + id;
+      const { error } = await sb.storage.from(BUCKET).upload(onde, arquivo, {
         contentType: o.type || arquivo.type || 'application/octet-stream', upsert: false
       });
       if (error) {
         const st = Number(error.statusCode || error.status);
         throw { code: st === 413 ? 'too_large' : st === 429 ? 'rate_limited' : 'quota_or_state', detail: error };
       }
+      const reg = await sb.from('arquivos').insert({ id, dono: donoDoProjeto(o.projeto), projeto: o.projeto, item: o.item });
+      if (reg.error) {
+        await sb.storage.from(BUCKET).remove([onde]);
+        throw { code: 'sem_permissao', detail: reg.error };
+      }
+      caminhos.set(id, onde);
       return { id, sizeBytes: arquivo.size };
     },
     async delete(id) {
       urls.delete(id);
-      const { error } = await sb.storage.from(BUCKET).remove([uid + '/' + id]);
+      const { data, error } = await sb.storage.from(BUCKET).remove([await caminho(id)]);
       if (error) throw error;
+      const reg = await sb.from('arquivos').delete().eq('id', id).select('id');
+      if (reg.error) throw reg.error;
+      if (!(data && data.length) && !reg.data.length && caminhos.has(id)) throw { code: 'sem_permissao' };
+      caminhos.delete(id);
       return { deleted: true };
     }
   };
   async function blobUrl(id) {
     const c = urls.get(id);
     if (c && c.ate > Date.now()) return c.url;
-    const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(uid + '/' + id, 3600);
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(await caminho(id), 3600);
     if (error || !data) throw error || new Error('sem url');
     urls.set(id, { url: data.signedUrl, ate: Date.now() + 50 * 60 * 1000 });
     return data.signedUrl;
@@ -144,6 +305,7 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
   const meta = usuario.user_metadata || {};
   const user = {
     async id() { return uid; },
+    async email() { return email; },
     async profiles(ids) {
       const nome = meta.full_name || meta.name || (usuario.email || '').split('@')[0] || '';
       const o = {}; (ids || []).forEach(i => { o[i] = { name: nome }; });
@@ -151,6 +313,6 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     }
   };
 
-  const modulos = { db, user, assets, downloads };
+  const modulos = { db, user, assets, downloads, equipe };
   return { use: async (nome) => modulos[nome] || null, blobUrl };
 }
