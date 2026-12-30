@@ -135,7 +135,7 @@ figcaption b{font-style:normal;color:var(--tinta);margin-right:4px}
   .risco{white-space:normal}.risco svg{display:none}.risco{text-decoration:underline;text-decoration-color:var(--verde);text-decoration-thickness:3px;text-underline-offset:6px}
   .artigo{margin-left:6px;margin-right:6px;padding:22px 20px 170px}
   .ficha{width:200px}
-  .artigo .mao{bottom:142px;right:12px}
+  .artigo .mao{bottom:104px;right:12px}
   .parte{padding-top:80px}
   .com-margem{grid-template-columns:1fr;gap:28px}
   .tres{grid-template-columns:1fr;gap:18px}
@@ -143,4 +143,10 @@ figcaption b{font-style:normal;color:var(--tinta);margin-right:4px}
   .liga .fios{min-height:90px}
   .liga .fios svg{display:none}
   .fecho{padding-top:88px;padding-bottom:80px}
+}
+
+/* duas colunas estreitas: a ficha encolhe para não cobrir a anotação */
+@media (min-width:861px) and (max-width:960px){
+  .ficha{width:176px}
+  .artigo .mao{font-size:19px;right:10px}
 }
