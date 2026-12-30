@@ -49,120 +49,111 @@ body.sem-sessao .wrap{display:none}
 <link rel="stylesheet" href="inicio/inicio.css">
 <template id="inicio">
 <div class="ini">
-  <header class="ini-nav">
-    <nav class="links" aria-label="Seções"><a href="#leitura">Leitura</a><a href="#projeto">O projeto</a><a href="#equipe">Equipe</a></nav>
-    <span class="marca"><img src="inicio/marca.svg" alt="">ResearchControl</span>
-    <button class="pilula menor fim" type="button" data-entrar>Entrar</button>
+  <header class="faixa ini-nav">
+    <span class="marca-rc"><img src="inicio/marca.svg" alt="">ResearchControl</span>
+    <nav aria-label="Seções"><ol><li><a href="#leitura">Leitura</a></li><li><a href="#projeto">O projeto</a></li><li><a href="#coautoria">Coautoria</a></li></ol></nav>
+    <button class="botao menor" type="button" data-entrar>Entrar</button>
   </header>
-  <main>
-    <div class="faixa">
-      <section class="capa">
-        <h1>Do primeiro artigo lido ao último parágrafo escrito.</h1>
-        <p class="sub">O ResearchControl guarda as leituras, os experimentos, as tarefas, as ideias e o texto de cada projeto de pesquisa.</p>
-        <div class="botoes"><button class="pilula forte" type="button" data-entrar>Entrar com Google</button><a class="pilula" href="#leitura">Ver como funciona</a></div>
+  <main class="faixa">
+    <section class="capa">
+      <div>
+        <h1>Da <mark class="tx">primeira marcação</mark> à <span class="risco">última referência<svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10C60 4 118 12 176 7s84-1 121-4" fill="none" stroke="#14463a" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>.</h1>
+        <p class="resumo"><b>Resumo.</b> Um lugar por projeto para o que você lê, testa e escreve, sozinho ou com até 5 pessoas.</p>
+        <p class="chaves"><b>Palavras-chave:</b> leitura; anotações; experimentos; escrita; coautoria.</p>
+        <div class="acoes"><button class="botao" type="button" data-entrar>Entrar com Google</button><a class="elo" href="#leitura">Continuar lendo</a></div>
         <p class="nota-acesso">O acesso é por convite, com a sua conta Google.</p>
         <p class="ini-msg" role="alert"></p>
-      </section>
-      <div class="painel">
-        <div class="janela grande"><img src="inicio/projeto.webp" width="1600" height="1112" alt="Projeto de exemplo aberto na aba Leitura, com dois artigos"></div>
-        <div class="janela flutua lisa"><img src="inicio/equipe.webp" width="900" height="569" alt="Janela de compartilhar o projeto, com uma pessoa como editora e outra como leitora"></div>
       </div>
-      <p class="legenda">Telas do próprio app, com um projeto de exemplo.</p>
+      <div class="mesa" role="img" aria-label="Ilustração: um artigo com trechos marcados, uma anotação à mão e a ficha de leitura dele">
+        <div class="folha artigo">
+          <h3>Transferência entre biomas na detecção de focos de queimada</h3>
+          <p class="de">Artigo de exemplo</p>
+          <p>Modelos treinados em um único bioma costumam perder precisão quando aplicados a outra região. <mark class="tx">Nas regiões úmidas, o solo exposto é confundido com área queimada.</mark></p>
+          <p>A estratégia adotada congela as primeiras camadas e <mark class="tx">reajusta apenas o decodificador</mark>, com poucas dezenas de recortes rotulados.</p>
+          <span class="mao">testar isso no<br>próximo experimento!</span>
+        </div>
+        <div class="ficha">
+          <b>Ficha de leitura</b>
+          <dl><dt>Situação</dt><dd>Lendo</dd><dt>Ano</dt><dd>2025</dd><dt>Etiquetas</dt><dd>#ajuste fino</dd><dt>Parei na</dt><dd>página 1</dd></dl>
+        </div>
+      </div>
+    </section>
 
-      <section class="bloco meio" id="leitura">
-        <h2>Marque o artigo e anote ao lado</h2>
-        <div class="moldura"><div class="janela"><img src="inicio/leitor.webp" width="1800" height="1125" loading="lazy" alt="Leitor de PDF com dois trechos marcados em amarelo e a lista de anotações à direita"></div></div>
-        <div class="tres">
-          <div><h3>O PDF abre no próprio app</h3><p>Importe vários de uma vez. Marca-texto, grifo e notas ficam na página, em quatro cores.</p></div>
-          <div><h3>Anotações em lista</h3><p>Cada uma guarda a página e o trecho marcado. Dá para voltar a ele num clique ou copiar o resumo inteiro.</p></div>
-          <div><h3>Um caderno por leitura</h3><p>Escreva ao lado do artigo enquanto lê. A página em que você parou fica salva.</p></div>
+    <section class="parte" id="leitura">
+      <h2><span class="n">1</span>Ler com a caneta na mão</h2>
+      <div class="com-margem">
+        <figure><div class="quadro"><img src="inicio/leitor.webp" width="1800" height="1125" loading="lazy" alt="Leitor de PDF com dois trechos marcados e a lista de anotações"></div><figcaption><b>Figura 1.</b>O leitor, com dois trechos marcados e as anotações ao lado.</figcaption></figure>
+        <div class="notas">
+          <div><span class="mao">marca, grifo e nota</span>Direto no PDF, em quatro cores.<span class="cores" aria-hidden="true"><i style="background:#ffd84d"></i><i style="background:#7be08b"></i><i style="background:#ff8fb3"></i><i style="background:#7ec8ff"></i></span></div>
+          <div><span class="mao">a lista</span>Cada anotação guarda a página e o trecho.</div>
+          <div><span class="mao">o caderno</span>Um por leitura, ao lado do artigo.</div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="bloco" id="projeto">
-        <h2>O projeto inteiro num lugar só</h2>
-        <div class="tres">
-          <div><h3>O que já foi testado</h3><p>Cada experimento tem objetivo, resultado, anexos, links e um nome de pasta sugerido.</p></div>
-          <div><h3>A ideia vira trabalho</h3><p>De uma ideia anotada você cria a tarefa ou o experimento, sem digitar de novo.</p></div>
-          <div><h3>O texto já tem as seções</h3><p>Das perguntas de pesquisa às referências, cada uma marcada como rascunho, em revisão ou pronta.</p></div>
+    <section class="parte" id="projeto">
+      <h2><span class="n">2</span>O projeto inteiro num lugar só</h2>
+      <div class="tres">
+        <div><h3>O que já foi testado</h3><p>Cada experimento tem objetivo, resultado, anexos, links e um nome de pasta sugerido.</p></div>
+        <div><h3>A ideia vira trabalho</h3><p>De uma ideia anotada você cria a tarefa ou o experimento, sem digitar de novo.</p></div>
+        <div><h3>O texto já tem as seções</h3><p>Das perguntas de pesquisa às referências, cada uma marcada como rascunho, em revisão ou pronta.</p></div>
+      </div>
+      <div class="liga">
+        <ul>
+          <li><b>Artigos em PDF</b><span>com o que você marcou</span></li>
+          <li><b>Arquivos e links</b><span>dos experimentos</span></li>
+          <li><b>Prazos</b><span>do que falta fazer</span></li>
+          <li><b>Ideias soltas</b><span>antes de sumirem</span></li>
+        </ul>
+        <div class="fios" aria-hidden="true">
+          <svg viewBox="0 0 180 290" preserveAspectRatio="none" fill="none">
+            <g class="pesos"><path d="M0 41C60 41 45 145 90 145"/><path d="M0 111C55 111 45 145 90 145"/><path d="M0 179C55 179 45 145 90 145"/><path d="M0 249C60 249 45 145 90 145"/><path d="M90 145L180 145"/></g>
+            <g class="sinal"><path pathLength="100" d="M0 41C60 41 45 145 90 145"/><path pathLength="100" d="M0 111C55 111 45 145 90 145"/><path pathLength="100" d="M0 179C55 179 45 145 90 145"/><path pathLength="100" d="M0 249C60 249 45 145 90 145"/><path class="sai" pathLength="100" d="M90 145L180 145"/></g>
+            <g class="neuronios"><circle cx="0" cy="41" r="5"/><circle cx="0" cy="111" r="5"/><circle cx="0" cy="179" r="5"/><circle cx="0" cy="249" r="5"/><circle class="ultimo" cx="180" cy="145" r="5"/></g>
+          </svg>
+          <img src="inicio/marca.svg" alt="">
         </div>
-        <div class="liga">
-          <ul>
-            <li><b>Artigos em PDF</b><span>com o que você marcou</span></li>
-            <li><b>Arquivos e links</b><span>dos experimentos</span></li>
-            <li><b>Prazos</b><span>do que falta fazer</span></li>
-            <li><b>Ideias soltas</b><span>antes de sumirem</span></li>
-          </ul>
-          <div class="fios" aria-hidden="true">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#d9d7d0" stroke-width="1.2"><path vector-effect="non-scaling-stroke" d="M0 17C35 17 25 50 50 50M0 39C30 39 25 50 50 50M0 61C30 61 25 50 50 50M0 83C35 83 25 50 50 50M50 50H100"/></svg>
-            <img src="inicio/marca.svg" alt="">
-          </div>
-          <div class="destino">
-            <h3>Seu projeto</h3>
-            <div>Leitura<i></i><i></i></div>
-            <div>Experimentos<i></i><i></i></div>
-            <div>Tarefas<i></i><i></i></div>
-            <div>Ideias<i></i><i></i></div>
-            <div>Escrita<i></i><i></i></div>
-          </div>
+        <div class="destino">
+          <h3>Seu projeto</h3>
+          <div>Leitura<i></i><i></i></div>
+          <div>Experimentos<i></i><i></i></div>
+          <div>Tarefas<i></i><i></i></div>
+          <div>Ideias<i></i><i></i></div>
+          <div>Escrita<i></i><i></i></div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="bloco">
-        <div class="cabeca"><h2>Uma aba para cada parte do trabalho</h2><button class="pilula forte" type="button" data-entrar>Entrar com Google</button></div>
-        <div class="trilho" tabindex="0" role="group" aria-label="As cinco abas">
-        <article class="cartao c-leitura">
-          <header><h3>Leitura</h3><p>Para ler, lendo e lido.</p></header>
-          <div class="janela lisa"><img src="inicio/projeto.webp" alt="Lista de leituras do projeto de exemplo" width="900" height="600" loading="lazy"></div>
-        </article>
-        <article class="cartao c-exp">
-          <header><h3>Experimentos</h3><p>Planejado, rodando, concluído ou falhou.</p></header>
-          <div class="janela lisa"><img src="inicio/experimentos.webp" alt="Lista de experimentos com objetivo e resultado" width="900" height="600" loading="lazy"></div>
-        </article>
-        <article class="cartao c-tarefa">
-          <header><h3>Tarefas</h3><p>Um quadro com três colunas.</p></header>
-          <div class="janela lisa"><img src="inicio/tarefas.webp" alt="Quadro de tarefas com as colunas a fazer, fazendo e feito" width="900" height="600" loading="lazy"></div>
-        </article>
-        <article class="cartao c-ideia">
-          <header><h3>Ideias</h3><p>Hipóteses e próximos passos.</p></header>
-          <div class="janela lisa"><img src="inicio/ideias.webp" alt="Cartões de ideias do projeto de exemplo" width="900" height="600" loading="lazy"></div>
-        </article>
-        <article class="cartao c-escrita">
-          <header><h3>Escrita</h3><p>O artigo, seção por seção.</p></header>
-          <div class="janela lisa"><img src="inicio/escrita.webp" alt="Editor de texto aberto na seção Introdução" width="900" height="600" loading="lazy"></div>
-        </article>
-        </div>
-        <div class="setas">
-          <button type="button" data-rolar="-1" aria-label="Ver abas anteriores"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
-          <button type="button" data-rolar="1" aria-label="Ver próximas abas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
-        </div>
-      </section>
+    <section class="parte autoria" id="coautoria">
+      <div>
+        <h2><span class="n">3</span>Assinado por mais de uma pessoa</h2>
+        <p class="abre">Convide até 5 pessoas pelo e-mail da conta Google. Se duas escrevem ao mesmo tempo, o app junta os textos.</p>
+      </div>
+      <div class="folha cabecalho-artigo">
+        <h3>Detecção de queimadas por satélite</h3>
+        <p class="autores">Marina<sup>1</sup>, Rafael<sup>2</sup> e Júlia<sup>3</sup></p>
+        <ol class="rodape-autores">
+          <li><sup>1</sup> <b>Dona.</b> Convida, remove, edita e apaga tudo.</li>
+          <li><sup>2</sup> <b>Editor.</b> Cria, mexe no que é seu ou foi liberado e escreve junto.</li>
+          <li><sup>3</sup> <b>Leitora.</b> Só vê, inclusive PDFs e anexos.</li>
+        </ol>
+      </div>
+    </section>
 
-      <section class="bloco" id="equipe">
-        <h2>Chame até 5 pessoas para o mesmo projeto</h2>
-        <div class="equipe">
-          <div class="fundo"><div class="janela lisa"><img src="inicio/equipe.webp" width="900" height="569" loading="lazy" alt="Convite de colaboradores com os papéis de editor e leitor"></div></div>
-          <dl>
-            <div><dt>Dono</dt><dd>Convida, muda o papel e remove. Pode editar e apagar qualquer item do projeto.</dd></div>
-            <div><dt>Editor</dt><dd>Cria itens e mexe no que é seu ou foi liberado por quem criou. Escreve no texto do artigo com os outros.</dd></div>
-            <div><dt>Leitor</dt><dd>Vê tudo, inclusive os PDFs e anexos, sem alterar nada.</dd></div>
-            <div><dd>Se duas pessoas escrevem ao mesmo tempo, o app junta os textos. Se for no mesmo trecho, guarda as duas versões e avisa.</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="fecho">
-        <h2>Comece pelo próximo artigo da sua fila.</h2>
-        <div class="botoes"><button class="pilula forte" type="button" data-entrar>Entrar com Google</button><a class="pilula" href="#leitura">Ver como funciona</a></div>
-        <p class="nota-acesso">Cada projeto aparece só para você e para quem você convidar. O texto pode ser baixado em um arquivo de backup.</p>
-        <p class="ini-msg" role="alert"></p>
-      </section>
-    </div>
+    <section class="fecho">
+      <h2>Abra o <mark class="tx">próximo artigo</mark> da sua fila.</h2>
+      <button class="botao" type="button" data-entrar>Entrar com Google</button>
+      <p class="nota-acesso">Cada projeto aparece só para você e para quem você convidar.</p>
+      <p class="ini-msg" role="alert"></p>
+    </section>
   </main>
   <footer class="faixa ini-pe">
-    <div><span class="marca"><img src="inicio/marca.svg" alt="">ResearchControl</span><p class="ano">© 2026 ResearchControl</p></div>
-    <nav aria-label="Recursos"><b>Recursos</b><a href="#leitura">Leitura</a><a href="#projeto">O projeto</a><a href="#equipe">Equipe</a></nav>
-    <nav aria-label="Conta"><b>Conta</b><button type="button" data-entrar>Entrar com Google</button><a href="privacidade">Privacidade</a><a href="termos">Termos</a></nav>
+    <h2>Referências</h2>
+    <ul>
+      <li>RESEARCHCONTROL. <a href="privacidade">Política de privacidade</a>. 2026.</li>
+      <li>RESEARCHCONTROL. <a href="termos">Termos de serviço</a>. 2026.</li>
+      <li>VOCÊ. <button type="button" data-entrar>Entrar com Google</button>. No prelo.</li>
+    </ul>
   </footer>
 </div>
 </template>
