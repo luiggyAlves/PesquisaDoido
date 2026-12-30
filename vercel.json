@@ -7,7 +7,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mpcnvfhfldteehzvmivq.supabase.co; font-src 'self' data: blob:; connect-src 'self' https://mpcnvfhfldteehzvmivq.supabase.co wss://mpcnvfhfldteehzvmivq.supabase.co https://www.googleapis.com https://api.crossref.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mpcnvfhfldteehzvmivq.supabase.co; font-src 'self' data: blob:; connect-src 'self' https://mpcnvfhfldteehzvmivq.supabase.co wss://mpcnvfhfldteehzvmivq.supabase.co https://api.crossref.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         },
         {
           "key": "X-Frame-Options",

@@ -2,7 +2,6 @@ import { criarPlataforma } from './platform.js';
 
 const cfg = window.CADERNO_CONFIG || {};
 const raiz = document.getElementById('login');
-const DRV_TOK = 'caderno-drive-token';
 
 function tela(html, ligar) {
   raiz.hidden = false;
@@ -19,11 +18,7 @@ async function iniciar() {
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
   const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
 
-  /* o token do Google só vem no retorno do login; guardamos na sessão do navegador */
-  sb.auth.onAuthStateChange((_ev, s) => {
-    if (s && s.provider_token) { try { sessionStorage.setItem(DRV_TOK, s.provider_token); } catch (e) {} }
-  });
-  const sair = async () => { try { sessionStorage.removeItem(DRV_TOK); } catch (e) {} await sb.auth.signOut(); location.href = location.pathname; };
+  const sair = async () => { await sb.auth.signOut(); location.href = location.pathname; };
   window.cadernoSair = sair;
 
   const { data: { session } } = await sb.auth.getSession();
@@ -39,7 +34,6 @@ async function iniciar() {
             provider: 'google',
             options: {
               redirectTo: location.origin + location.pathname,
-              scopes: 'https://www.googleapis.com/auth/drive.file',
               queryParams: { prompt: 'select_account' }
             }
           });
@@ -64,9 +58,7 @@ async function iniciar() {
     return;
   }
 
-  const plataforma = criarPlataforma(sb, session.user, {
-    getDriveToken: () => { try { return sessionStorage.getItem(DRV_TOK); } catch (e) { return null; } }
-  });
+  const plataforma = criarPlataforma(sb, session.user);
   window.claude = { use: plataforma.use };
 
   raiz.hidden = true;

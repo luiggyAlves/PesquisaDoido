@@ -121,11 +121,8 @@ function countsFor(pid){
     ideias:n('ideia'),total:it.length};
 }
 
-/* ---------- conta e Google Drive ---------- */
+/* ---------- conta ---------- */
 var conta={ok:false,nome:''};
-var DRV='caderno-drive-v1';
-function drvLer(){try{return JSON.parse(localStorage.getItem(DRV))||{}}catch(e){return {}}}
-function drvGravar(o){try{localStorage.setItem(DRV,JSON.stringify(o))}catch(e){}}
 function paintConta(){
   var b=$('conta');if(!b)return;
   b.textContent='';
@@ -133,78 +130,13 @@ function paintConta(){
   b.appendChild(h('span',{class:'av'},[nome.charAt(0).toUpperCase()]));
   b.appendChild(h('span',null,[nome]));
 }
-function acharId(p){
-  if(!p)return null;
-  if(typeof p==='string'){var m=/"(?:id|fileId)"\s*:\s*"([^"]+)"/.exec(p);return m?m[1]:null}
-  if(Array.isArray(p))return acharId(p[0]);
-  return p.id||p.fileId||acharId(p.file)||acharId(p.files)||acharId(p.results)||null;
-}
-function driveErro(e){
-  var c=e&&e.code;
-  if(c==='server_not_connected'||c==='server_not_found')return 'Entre com a sua conta Google para usar o Drive.';
-  if(c==='needs_reauth')return 'A sessão com o Google venceu. Saia da conta, entre de novo e tente outra vez.';
-  if(c==='approval_required'||c==='consent_required')return 'Você não liberou o acesso ao Google Drive.';
-  if(c==='not_in_manifest'||c==='not_granted'||c==='blocked_by_policy')return 'Não tenho permissão para usar o Google Drive nesta sessão.';
-  return 'Não consegui falar com o Google Drive.';
-}
-async function driveMcp(){
-  var mcp=window.claude&&window.claude.use?await window.claude.use('mcp'):null;
-  if(!mcp)throw {code:'server_not_connected'};
-  return mcp;
-}
-async function drivePasta(mcp,nome){
-  var cfg=drvLer();
-  if(cfg.pastaId&&cfg.pastaNome===nome)return cfg.pastaId;
-  var q="mimeType = 'application/vnd.google-apps.folder' and title = '"+nome+"' and trashed = false";
-  var r=await mcp.callTool('Google Drive','search_files',{query:q,pageSize:1,excludeContentSnippets:true});
-  var id=acharId(r.payload);
-  if(!id){var c=await mcp.callTool('Google Drive','create_file',{title:nome,mimeType:'application/vnd.google-apps.folder'});id=acharId(c.payload)}
-  if(!id)throw {code:'sem_id'};
-  drvGravar({pastaId:id,pastaNome:nome,ultimo:cfg.ultimo,ultimoNome:cfg.ultimoNome});
-  return id;
-}
-async function driveSalvar(nome){
-  var mcp=await driveMcp();
-  var pasta=await drivePasta(mcp,nome);
-  var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
-  var arq='caderno-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.json';
-  var corpo=JSON.stringify({app:'caderno-pesquisa',versao:1,exportado:d.toISOString(),itens:items});
-  await mcp.callTool('Google Drive','create_file',{title:arq,parentId:pasta,textContent:corpo,contentMimeType:'application/json',disableConversionToGoogleType:true});
-  var cfg=drvLer();cfg.ultimo=Date.now();cfg.ultimoNome=arq;drvGravar(cfg);
-  return arq;
-}
-function lerJsonDrive(s){
-  try{return JSON.parse(s)}catch(e){}
-  try{var b=atob(s.replace(/\s/g,''));try{return JSON.parse(decodeURIComponent(escape(b)))}catch(e2){return JSON.parse(b)}}catch(e3){}
-  return null;
-}
-async function driveRestaurar(nome){
-  var mcp=await driveMcp();
-  var pasta=await drivePasta(mcp,nome);
-  var r=await mcp.callTool('Google Drive','search_files',{query:"parentId = '"+pasta+"' and title contains 'caderno-' and trashed = false",orderBy:'modifiedTime desc',pageSize:1,excludeContentSnippets:true});
-  var id=acharId(r.payload);
-  if(!id)return null;
-  var f=await mcp.callTool('Google Drive','download_file_content',{fileId:id});
-  var c=[],p=f.payload;
-  if(typeof p==='string')c.push(p);
-  else if(p&&typeof p==='object')Object.keys(p).forEach(function(k){if(typeof p[k]==='string')c.push(p[k])});
-  (f.content||[]).forEach(function(b){if(b&&typeof b.text==='string')c.push(b.text)});
-  for(var i=0;i<c.length;i++){var o=lerJsonDrive(c[i]);if(o&&Array.isArray(o.itens))return o}
-  return {itens:null};
-}
 function openConta(){
-  var cfg=drvLer();
   var ov=h('div',{class:'ov'});
   function close(){ov.remove();document.removeEventListener('keydown',onKey)}
   function onKey(e){if(e.key==='Escape')close()}
   document.addEventListener('keydown',onKey);
-  var st=h('p',{class:'drv-st',role:'status'},[cfg.ultimo?('Último salvamento: '+new Date(cfg.ultimo).toLocaleString('pt-BR')+', arquivo '+cfg.ultimoNome):'Ainda não salvou no Drive neste navegador.']);
-  function aviso(t,erro){st.textContent=t;st.className='drv-st'+(erro?' err':'')}
-  var pasta=h('input',{id:'f-pasta',type:'text',maxlength:'80'});
-  pasta.value=cfg.pastaNome||'Caderno de pesquisa';
-  function nomePasta(){return pasta.value.replace(/['\\]/g,'').trim()||'Caderno de pesquisa'}
-  var bS=h('button',{class:'btn primary',type:'button'},['Salvar no Drive agora']);
-  var bR=h('button',{class:'btn',type:'button'},['Restaurar do Drive']);
+  var st=h('p',{class:'conta-st',role:'status'});
+  function aviso(t,erro){st.textContent=t;st.className='conta-st'+(erro?' err':'')}
   var bI=h('button',{class:'btn',type:'button'},['Importar arquivo de backup']);
   bI.addEventListener('click',function(){
     var inp=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});
@@ -220,36 +152,12 @@ function openConta(){
     });
     document.body.appendChild(inp);inp.click();
   });
-  function trava(v){bS.disabled=v;bR.disabled=v;bI.disabled=v}
-  bS.addEventListener('click',async function(){
-    trava(true);aviso('Salvando no Google Drive…');
-    try{var a=await driveSalvar(nomePasta());aviso('Salvo na pasta "'+nomePasta()+'": '+a+'.')}
-    catch(e){aviso(driveErro(e),true)}
-    trava(false);
-  });
-  bR.addEventListener('click',async function(){
-    trava(true);aviso('Procurando o último salvamento…');
-    try{
-      var o=await driveRestaurar(nomePasta());
-      if(!o)aviso('Não encontrei salvamentos nessa pasta.',true);
-      else if(!o.itens)aviso('Achei o arquivo, mas não consegui ler o conteúdo.',true);
-      else{
-        var novos=o.itens.filter(function(x){return x&&x.id&&x.kind&&!find(x.id)});
-        for(var i=0;i<novos.length;i++){await put(novos[i])}
-        aviso(novos.length?(novos.length+' itens trazidos de volta do Drive.'):'Nada a restaurar: tudo do Drive já está aqui.');
-      }
-    }catch(e){aviso(driveErro(e),true)}
-    trava(false);
-  });
   var nome=conta.nome||(conta.ok?'Minha conta':'Sem conta');
-  var m=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':'Conta e Google Drive'},[
+  var m=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':'Conta'},[
     h('h2',null,['Conta']),
     h('div',{style:'display:flex;gap:10px;align-items:center'},[h('span',{class:'av'},[nome.charAt(0).toUpperCase()]),h('strong',null,[nome])]),
     h('p',{class:'meta',style:'margin:0'},[conta.ok?'Seus projetos, leituras, PDFs e anotações ficam salvos nesta conta e aparecem em qualquer dispositivo em que você entrar com ela. Cada pessoa vê só os próprios dados.':'Você não está com uma conta conectada, então os dados ficam só neste navegador. Entre com a sua conta para salvar na conta.']),
-    h('p',{class:'sec-t'},['Google Drive']),
-    h('p',{class:'meta',style:'margin:0'},['Cada clique em salvar grava um arquivo com data e hora na pasta abaixo, com projetos, leituras, experimentos, tarefas, ideias, escrita e anotações. Os PDFs e arquivos anexados não vão junto: eles ficam na conta.']),
-    h('div',{class:'fld'},[h('label',{for:'f-pasta'},['Pasta no Drive (criada se não existir)']),pasta]),
-    h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},[bS,bR,bI]),
+    h('div',null,[bI]),
     st,
     h('div',{class:'mf'},[window.cadernoSair?h('button',{class:'btn ghost',type:'button',onclick:function(){window.cadernoSair()}},['Sair da conta']):h('span'),h('button',{class:'btn ghost',type:'button',onclick:close},['Fechar'])])]);
   ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});

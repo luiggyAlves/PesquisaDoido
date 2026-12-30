@@ -1,12 +1,11 @@
 /* Camada que dá ao caderno o mesmo contrato que ele tinha dentro do Claude
-   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'mcp')),
-   agora sobre o Supabase e o Google Drive. */
+   (window.claude.use('db' | 'user' | 'assets' | 'downloads')),
+   agora sobre o Supabase. */
 
 const BUCKET = 'arquivos';
 
 export function criarPlataforma(sb, usuario, opcoes = {}) {
   const uid = usuario.id;
-  const getDriveToken = opcoes.getDriveToken || (() => null);
   const f0 = (opcoes.fetch || window.fetch).bind(window);
 
   /* ---------- db: um documento por item, na tabela public.docs ---------- */
@@ -152,63 +151,6 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     }
   };
 
-  /* ---------- mcp: o backup no Drive usa a API do Google com o token do login ---------- */
-  function erroDrive(status) {
-    return { code: status === 401 ? 'needs_reauth' : status === 403 ? 'blocked_by_policy' : 'upstream_error' };
-  }
-  async function drive(caminho, init = {}) {
-    const tok = getDriveToken();
-    if (!tok) throw { code: 'needs_reauth' };
-    const r = await f0('https://www.googleapis.com' + caminho, {
-      ...init, headers: { Authorization: 'Bearer ' + tok, ...(init.headers || {}) }
-    });
-    if (!r.ok) throw erroDrive(r.status);
-    return r;
-  }
-  function traduzConsulta(q) {
-    return q.replace(/\btitle\b/g, 'name').replace(/parentId\s*=\s*'([^']+)'/g, "'$1' in parents");
-  }
-  const ferramentas = {
-    async search_files(i) {
-      const p = new URLSearchParams({
-        q: traduzConsulta(i.query || ''), pageSize: String(i.pageSize || 10),
-        fields: 'files(id,name,mimeType,modifiedTime)', spaces: 'drive'
-      });
-      if (i.orderBy) p.set('orderBy', i.orderBy);
-      const r = await drive('/drive/v3/files?' + p);
-      return { payload: await r.json() };
-    },
-    async create_file(i) {
-      const meta = { name: i.title };
-      if (i.parentId) meta.parents = [i.parentId];
-      if (i.mimeType) meta.mimeType = i.mimeType;
-      if (i.textContent == null) {
-        const r = await drive('/drive/v3/files?fields=id,name', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta)
-        });
-        return { payload: await r.json() };
-      }
-      const limite = 'caderno' + Date.now();
-      const corpo = '--' + limite + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
-        '\r\n--' + limite + '\r\nContent-Type: ' + (i.contentMimeType || 'text/plain') + '; charset=UTF-8\r\n\r\n' + i.textContent +
-        '\r\n--' + limite + '--';
-      const r = await drive('/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
-        method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + limite }, body: corpo
-      });
-      return { payload: await r.json() };
-    },
-    async download_file_content(i) {
-      const r = await drive('/drive/v3/files/' + encodeURIComponent(i.fileId) + '?alt=media');
-      return { payload: { content: await r.text() } };
-    }
-  };
-  const mcp = {
-    async callTool(servidor, ferramenta, entrada) {
-      if (servidor !== 'Google Drive' || !ferramentas[ferramenta]) throw { code: 'not_in_manifest' };
-      return ferramentas[ferramenta](entrada || {});
-    }
-  };
-
-  const modulos = { db, user, assets, downloads, mcp };
+  const modulos = { db, user, assets, downloads };
   return { use: async (nome) => modulos[nome] || null, blobUrl };
 }
