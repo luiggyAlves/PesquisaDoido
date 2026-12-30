@@ -207,12 +207,16 @@ function openConta(){
     });
     document.body.appendChild(inp);inp.click();
   });
+  var botoes=h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},[bB,bI]);
+  window.claude.use('convites').then(async function(api){
+    if(api&&await api.souAdmin())botoes.appendChild(h('button',{class:'btn',type:'button',onclick:function(){close();openConvites(api)}},['Convidar pessoas']));
+  });
   var nome=conta.nome||(conta.ok?'Minha conta':'Sem conta');
   var m=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':'Conta'},[
     h('h2',null,['Conta']),
     h('div',{style:'display:flex;gap:10px;align-items:center'},[h('span',{class:'av'},[nome.charAt(0).toUpperCase()]),h('strong',null,[nome])]),
-    h('p',{class:'meta',style:'margin:0'},[conta.ok?'Seus projetos, leituras, PDFs e anotações ficam salvos nesta conta e aparecem em qualquer dispositivo em que você entrar com ela. Cada pessoa vê só os próprios dados.':'Você não está com uma conta conectada, então os dados ficam só neste navegador. Entre com a sua conta para salvar na conta.']),
-    h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},[bB,bI]),
+    h('p',{class:'meta',style:'margin:0'},[conta.ok?'Seus projetos, leituras, PDFs e anotações ficam salvos nesta conta e aparecem em qualquer dispositivo em que você entrar com ela. Cada pessoa vê os próprios projetos e os que foram compartilhados com ela.':'Você não está com uma conta conectada, então os dados ficam só neste navegador. Entre com a sua conta para salvar na conta.']),
+    botoes,
     st,
     h('div',{class:'mf'},[window.cadernoSair?h('button',{class:'btn ghost',type:'button',onclick:function(){window.cadernoSair()}},['Sair da conta']):h('span'),h('button',{class:'btn ghost',type:'button',onclick:close},['Fechar'])])]);
   ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
@@ -1481,6 +1485,50 @@ function erroConvite(e){
   if(c==='email')return 'Esse e-mail não parece válido.';
   return 'Não consegui fazer essa mudança.';
 }
+/* o app não envia e-mail: oferece a mensagem pronta */
+function avisarPessoa(para,frase,assunto){
+  var msg=frase+' Entre com a conta Google deste e-mail: '+location.origin+location.pathname;
+  return h('div',{class:'pessoa'},[h('span',{class:'quem'},[para+' já pode entrar. O app não envia e-mail: avise a pessoa.']),
+    h('a',{class:'btn small',href:'mailto:'+encodeURIComponent(para)+'?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(msg),style:'text-decoration:none'},['Escrever e-mail']),
+    h('button',{class:'btn small',type:'button',onclick:function(){try{navigator.clipboard.writeText(msg).then(function(){toast('Convite copiado')},function(){toast('Não consegui copiar')})}catch(e){toast('Não consegui copiar')}}},['Copiar convite'])]);
+}
+/* administrador: quem pode entrar no app */
+function openConvites(api){
+  var corpo=h('div',{style:'display:grid;gap:10px'});
+  var st=h('p',{class:'conta-st',role:'status'});
+  var convidado=null,lista=[];
+  function aviso(txt,erro){st.textContent=txt;st.className='conta-st'+(erro?' err':'')}
+  async function carrega(){
+    try{lista=await api.listar();desenha()}catch(e){desenha();aviso('Não consegui carregar a lista.',true)}
+  }
+  function desenha(){
+    corpo.textContent='';
+    corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Quem está nesta lista entra no app e cria os próprios projetos. Isso não dá acesso aos seus.']));
+    var para=h('input',{type:'email',placeholder:'e-mail da conta Google','aria-label':'E-mail para convidar para o app',maxlength:'254'});
+    var form=h('form',{class:'convite',novalidate:''},[para,h('button',{class:'btn primary',type:'submit'},['Convidar'])]);
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();var v=para.value.trim().toLowerCase();if(!v)return;
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){aviso('Esse e-mail não parece válido.',true);return}
+      if(lista.some(function(x){return x.email.toLowerCase()===v})){aviso('Esse e-mail já está na lista.',true);return}
+      aviso('Salvando…');
+      try{await api.convidar(v);convidado=v;aviso('');await carrega()}
+      catch(err){aviso(err&&err.code==='repetido'?'Esse e-mail já está na lista.':'Não consegui convidar.',true)}
+    });
+    corpo.appendChild(form);
+    if(convidado)corpo.appendChild(avisarPessoa(convidado,'Convidei você para usar o ResearchControl.','Convite para o ResearchControl'));
+    corpo.appendChild(st);
+    corpo.appendChild(h('div',{style:'max-height:40vh;overflow:auto'},lista.map(function(x){
+      return h('div',{class:'pessoa'},[h('span',{class:'quem'},[x.email+(x.email.toLowerCase()===eu.email?' (você)':'')]),
+        x.admin?h('span',{class:'badge'},['administrador']):h('button',{class:'btn small ghost',type:'button','aria-label':'Remover '+x.email,onclick:function(){
+          confirmAction('Tirar o acesso de '+x.email+'?','A pessoa deixa de entrar no app. O que ela criou continua guardado. Se o dono de um projeto a convidar de novo, o acesso volta.','Tirar acesso',async function(){
+            try{await api.remover(x.email);if(convidado===x.email)convidado=null;await carrega()}catch(e){aviso('Não consegui remover.',true)}
+          });
+        }},['Remover'])]);
+    })));
+  }
+  desenha();carrega();
+  janela('Convidar pessoas',corpo);
+}
 function openEquipe(pid){
   var p=projById(pid);if(!p||!equipeApi)return;
   var dono=papelDe(pid)==='dono',corpo=h('div',{style:'display:grid;gap:10px'});
@@ -1512,13 +1560,8 @@ function openEquipe(pid){
       });
       corpo.appendChild(form);
     }else if(dono)corpo.appendChild(h('p',{class:'meta',style:'margin:0'},['Limite de 5 colaboradores atingido.']));
-    if(dono&&convidado&&l.some(function(m){return m.email===convidado})){
-      var site=location.origin+location.pathname;
-      var msg='Convidei você para o projeto "'+(p.nome||'sem nome')+'" no ResearchControl. Entre com a conta Google deste e-mail: '+site;
-      corpo.appendChild(h('div',{class:'pessoa'},[h('span',{class:'quem'},[convidado+' já pode entrar. O app não envia e-mail: avise a pessoa.']),
-        h('a',{class:'btn small',href:'mailto:'+encodeURIComponent(convidado)+'?subject='+encodeURIComponent('Convite para um projeto de pesquisa')+'&body='+encodeURIComponent(msg),style:'text-decoration:none'},['Escrever e-mail']),
-        h('button',{class:'btn small',type:'button',onclick:function(){try{navigator.clipboard.writeText(msg).then(function(){toast('Convite copiado')},function(){toast('Não consegui copiar')})}catch(e){toast('Não consegui copiar')}}},['Copiar convite'])]));
-    }
+    if(dono&&convidado&&l.some(function(m){return m.email===convidado}))
+      corpo.appendChild(avisarPessoa(convidado,'Convidei você para o projeto "'+(p.nome||'sem nome')+'" no ResearchControl.','Convite para um projeto de pesquisa'));
     corpo.appendChild(st);
   }
   desenha();

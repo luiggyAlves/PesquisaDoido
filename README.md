@@ -63,6 +63,11 @@ O dono de um projeto usa **Compartilhar** para convidar até 5 pessoas pelo e-ma
 - Quem é removido de um projeto perde o acesso, e o que criou continua no projeto.
 - O backup baixa só os projetos de que você é dono.
 
+## Administrador
+Quem é administrador vê em **Conta** o botão **Convidar pessoas**, com a lista de quem pode entrar no app. Para se tornar administrador, rode no SQL Editor, com o e-mail com que você entra:
+
+`update public.allowed_emails set admin = true where lower(email) = 'voce@gmail.com';`
+
 ## Atualizar um banco que já existe
 Antes de publicar uma versão nova do site, execute de novo todo o `supabase/schema.sql` no **SQL Editor**. Ele pode ser executado várias vezes. Baixe um backup antes.
 

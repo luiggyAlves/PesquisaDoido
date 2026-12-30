@@ -1,5 +1,5 @@
 /* Camada que dá ao caderno o mesmo contrato que ele tinha dentro do Claude
-   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'equipe')),
+   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'equipe' | 'convites')),
    agora sobre o Supabase. */
 
 const BUCKET = 'arquivos';
@@ -229,6 +229,26 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     remover: (dono, projeto, para) => depois(sb.from('membros').delete().eq('dono', dono).eq('projeto', projeto).eq('email', para), erroConvite)
   };
 
+  /* ---------- convites para o app (só administrador; o banco é quem garante) ---------- */
+  const convites = {
+    async souAdmin() {
+      try { const { data, error } = await sb.rpc('is_admin'); return !error && data === true; } catch (e) { return false; }
+    },
+    async listar() {
+      const { data, error } = await sb.from('allowed_emails').select('email,admin').order('email');
+      if (error) throw error;
+      return data;
+    },
+    async convidar(para) {
+      const { error } = await sb.from('allowed_emails').insert({ email: para.trim().toLowerCase() });
+      if (error) throw erroConvite(error);
+    },
+    async remover(para) {
+      const { data, error } = await sb.from('allowed_emails').delete().eq('email', para).select('email');
+      if (error || !data.length) throw { code: 'sem_permissao' };
+    }
+  };
+
   /* ---------- assets: PDFs e anexos no Storage (bucket privado) ----------
      Caminho: <quem enviou>/<id>. A tabela arquivos diz a qual projeto pertence. */
   const urls = new Map(), caminhos = new Map();
@@ -313,6 +333,6 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     }
   };
 
-  const modulos = { db, user, assets, downloads, equipe };
+  const modulos = { db, user, assets, downloads, equipe, convites };
   return { use: async (nome) => modulos[nome] || null, blobUrl };
 }

@@ -376,3 +376,34 @@ grant select, insert, delete on public.membros to authenticated;
 grant update (papel) on public.membros to authenticated;
 grant select, insert, delete on public.arquivos to authenticated;
 grant execute on function public.is_allowed() to authenticated;
+
+-- 10) Administrador ---------------------------------------------------------
+-- administrador: pode ver a lista de acesso, convidar e remover
+alter table public.allowed_emails add column if not exists admin boolean not null default false;
+alter table public.allowed_emails alter column convidado_por set default auth.uid();
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.allowed_emails
+    where admin and lower(email) = lower(auth.jwt() ->> 'email')
+  );
+$$;
+
+drop policy if exists "admin ve a lista" on public.allowed_emails;
+create policy "admin ve a lista" on public.allowed_emails
+  for select to authenticated using (public.is_admin());
+drop policy if exists "admin convida" on public.allowed_emails;
+create policy "admin convida" on public.allowed_emails
+  for insert to authenticated
+  with check (public.is_admin() and not admin and convidado_por = auth.uid()
+              and email = lower(email) and email ~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$');
+drop policy if exists "admin remove" on public.allowed_emails;
+create policy "admin remove" on public.allowed_emails
+  for delete to authenticated using (public.is_admin() and not admin);
+
+grant insert (email), delete on public.allowed_emails to authenticated;
+grant execute on function public.is_admin() to authenticated;
+
+-- torne-se administrador (troque pelo e-mail com que você entra):
+-- update public.allowed_emails set admin = true where lower(email) = 'voce@gmail.com';
