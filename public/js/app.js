@@ -137,6 +137,17 @@ function openConta(){
   document.addEventListener('keydown',onKey);
   var st=h('p',{class:'conta-st',role:'status'});
   function aviso(t,erro){st.textContent=t;st.className='conta-st'+(erro?' err':'')}
+  var bB=h('button',{class:'btn primary',type:'button'},['Baixar backup']);
+  bB.addEventListener('click',async function(){
+    try{
+      var dl=await window.claude.use('downloads');
+      var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
+      var arq='caderno-'+today()+'-'+p(d.getHours())+p(d.getMinutes())+'.json';
+      flushEsc();
+      await dl.save({filename:arq,data:JSON.stringify({app:'caderno-pesquisa',versao:1,exportado:d.toISOString(),itens:items})});
+      aviso('Backup baixado: '+arq+'. PDFs e anexos não vão no arquivo.');
+    }catch(e){aviso('Não consegui baixar o backup.',true)}
+  });
   var bI=h('button',{class:'btn',type:'button'},['Importar arquivo de backup']);
   bI.addEventListener('click',function(){
     var inp=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});
@@ -157,7 +168,7 @@ function openConta(){
     h('h2',null,['Conta']),
     h('div',{style:'display:flex;gap:10px;align-items:center'},[h('span',{class:'av'},[nome.charAt(0).toUpperCase()]),h('strong',null,[nome])]),
     h('p',{class:'meta',style:'margin:0'},[conta.ok?'Seus projetos, leituras, PDFs e anotações ficam salvos nesta conta e aparecem em qualquer dispositivo em que você entrar com ela. Cada pessoa vê só os próprios dados.':'Você não está com uma conta conectada, então os dados ficam só neste navegador. Entre com a sua conta para salvar na conta.']),
-    h('div',null,[bI]),
+    h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},[bB,bI]),
     st,
     h('div',{class:'mf'},[window.cadernoSair?h('button',{class:'btn ghost',type:'button',onclick:function(){window.cadernoSair()}},['Sair da conta']):h('span'),h('button',{class:'btn ghost',type:'button',onclick:close},['Fechar'])])]);
   ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
