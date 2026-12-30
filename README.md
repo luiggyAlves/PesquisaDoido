@@ -24,6 +24,7 @@ Não precisa de build. A pasta `public/` é o site inteiro.
    `insert into public.allowed_emails (email) values ('voce@gmail.com');`
    Quem não estiver nessa lista consegue entrar com o Google, mas não lê nem grava nada.
 4. Em **Project Settings > API**, copie a *Project URL* e a chave *anon public* para `public/config.js`.
+   Troque também o endereço do Supabase nos cabeçalhos de `vercel.json` (`Content-Security-Policy`); sem isso o navegador bloqueia o banco.
 
 ### 2. Ligar o login com Google
 1. No Google Cloud Console, crie um projeto e ative a **Google Drive API** (usada no backup).
@@ -40,7 +41,7 @@ Para testar na sua máquina: `cd public && python3 -m http.server 8000` e abra `
 
 ## Como os dados são guardados
 - Cada item (projeto, leitura, experimento, tarefa, ideia, seção de escrita, anotação) é um registro na tabela `docs`, separado por usuário por regra do banco (RLS).
-- PDFs e anexos ficam no bucket privado `arquivos`, numa pasta por usuário, com limite de 32 MB por arquivo. Os links são assinados e valem 1 hora.
+- PDFs e anexos ficam no bucket privado `arquivos`, numa pasta por usuário, com limite de 32 MB por arquivo. Cada registro de texto tem limite de 1 MB. Os links são assinados e valem 1 hora.
 - O botão **Conta** no topo tem o backup no Google Drive: cada clique em *Salvar no Drive agora* grava um arquivo `caderno-AAAA-MM-DD-HHMM.json` na pasta escolhida, com os registros de texto (sem PDFs nem anexos). *Restaurar do Drive* traz de volta o que estiver faltando.
 
 ## Limitações conhecidas

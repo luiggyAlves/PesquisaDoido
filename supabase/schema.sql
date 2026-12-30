@@ -40,7 +40,18 @@ create policy "docs do proprio usuario" on public.docs
   using      (user_id = auth.uid() and public.is_allowed())
   with check (user_id = auth.uid() and public.is_allowed());
 
-alter publication supabase_realtime add table public.docs;
+-- limite por registro, para ninguém encher o banco com um item só
+alter table public.docs drop constraint if exists docs_tamanho;
+alter table public.docs add constraint docs_tamanho
+  check (char_length(id) <= 200 and octet_length(data::text) <= 1048576);
+
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when duplicate_object then null; -- já estava: pode rodar o arquivo de novo
+end $$;
+
+-- o RLS não vale para avisos de exclusão, e o app não os recebe: não publicar
+alter publication supabase_realtime set (publish = 'insert, update, truncate');
 
 -- 3) Arquivos (PDFs e anexos): bucket privado, uma pasta por usuário --------
 insert into storage.buckets (id, name, public, file_size_limit)
