@@ -1,107 +1,54 @@
-/* página de apresentação (só aparece para quem não entrou).
-   A ideia: um artigo sendo lido, marcado e reescrito. */
+/* página de apresentação (só aparece para quem não entrou), com as cores do modo escuro do app */
 @font-face{font-family:'RC Texto';src:url('texto.woff2') format('woff2');font-weight:200 900;font-display:swap}
-@font-face{font-family:'RC Texto';font-style:italic;src:url('texto-italico.woff2') format('woff2');font-weight:200 900;font-display:swap}
-@font-face{font-family:'RC Mao';src:url('mao.woff2') format('woff2');font-weight:400 700;font-display:swap}
-html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body.com-inicio{background:#fbfaf5;color:#1b1a16;color-scheme:light}
+body.com-inicio{background:#191919;color:#e6e6e5;color-scheme:dark}
 
-.ini{--tinta:#1b1a16;--cinza:#625f55;--fio:#e3dfd2;--papel:#fbfaf5;--folha:#fff;--verde:#14463a;--marca:#ffd84d;--perga:#f6e9c8;--pauta:#d3dfdc;--margem:#c4553d;
-  --texto:'RC Texto',Georgia,serif;--mao:'RC Mao',cursive;font:17px/1.65 var(--texto);overflow-x:clip}
-.ini h1,.ini h2,.ini h3{font-family:var(--texto);color:var(--tinta);margin:0;letter-spacing:-.015em;text-wrap:balance}
-.ini p,.ini figure{margin:0}
+.ini{--tinta:#e6e6e5;--cinza:#9b9b9b;--fio:#2f2f2f;--papel:#191919;--folha:#202020;--azul:#2d7fc9;--texto:'RC Texto',Georgia,serif;
+  font:16px/1.6 var(--sans);min-height:100vh;display:flex;flex-direction:column;overflow-x:clip}
+.ini h1,.ini h3{font-family:var(--texto);color:var(--tinta);margin:0;letter-spacing:-.015em;text-wrap:balance}
+.ini p{margin:0}
 .ini a{color:inherit}
-.ini img{display:block;max-width:100%;height:auto}
-.ini section[id]{scroll-margin-top:24px}
-.ini .faixa{max-width:1060px;margin:0 auto;padding:0 24px}
-.ini :focus-visible{outline:2px solid var(--verde);outline-offset:3px}
+.ini img{display:block}
+.ini .faixa{width:100%;max-width:1000px;margin:0 auto;padding-left:24px;padding-right:24px}
+.ini :focus-visible{outline:2px solid #4a9fe6;outline-offset:3px}
 
-.ini .ini-nav{display:flex;align-items:center;gap:28px;padding-top:18px;padding-bottom:16px;border-bottom:1px solid var(--tinta);font:500 14px var(--sans)}
-.ini .marca-rc{display:flex;align-items:center;gap:10px;font:700 19px var(--texto);letter-spacing:-.01em;margin-right:auto}
+.ini .ini-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px}
+.ini .marca-rc{display:flex;align-items:center;gap:10px;font:700 19px var(--texto);letter-spacing:-.01em}
 .ini .marca-rc img{width:34px;height:34px}
-.ini-nav ol{list-style:none;display:flex;gap:22px;margin:0;padding:0;counter-reset:s}
-.ini-nav li{counter-increment:s}
-.ini-nav li a{text-decoration:none}
-.ini-nav li a::before{content:counter(s);color:var(--verde);font-weight:700;margin-right:5px}
-.ini-nav li a:hover,.ini-pe a:hover{text-decoration:underline;text-underline-offset:4px}
 
-.ini .botao{font:600 15px/1.4 var(--sans);background:var(--verde);color:#fff;border:1px solid var(--verde);border-radius:4px;padding:11px 20px;cursor:pointer}
-.ini .botao:hover{background:#0d3229}
-.ini .botao.menor{padding:6px 14px;font-size:14px}
-.ini .elo{font:500 15px var(--sans);text-underline-offset:4px}
-.ini .nota-acesso,.ini .ini-msg{font:13px var(--sans);color:var(--cinza)}
+.ini .botao{font:600 15px/1.4 var(--sans);background:#2774b9;color:#fff;border:1px solid transparent;border-radius:4px;padding:10px 20px;cursor:pointer}
+.ini .botao:hover{background:var(--azul)}
+.ini .botao.menor{padding:5px 14px;font-size:14px;background:transparent;border-color:#444;color:var(--tinta)}
+.ini .botao.menor:hover{background:var(--folha)}
+
+.ini main{flex:1;padding-top:64px;padding-bottom:56px}
+.ini h1{font-size:clamp(32px,4.6vw,52px);line-height:1.15;font-weight:600}
+.ini .linha{margin-top:14px;color:var(--cinza);font-size:18px;max-width:60ch}
+.acoes{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:26px}
+.nota-acesso{font-size:13px;color:var(--cinza)}
+.ini .ini-msg{font-size:13px;color:#ff7369;margin-top:10px}
 .ini .ini-msg:empty{display:none}
-.ini .ini-msg{color:#b3261e}
-
-mark.tx{background:linear-gradient(transparent 12%,var(--marca) 14%,#ffe27a 90%,transparent 92%);color:inherit;padding:0 .12em;border-radius:.2em .5em .3em .45em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.risco{position:relative;white-space:nowrap}
-.risco svg{position:absolute;left:0;bottom:-.14em;width:100%;height:.26em;overflow:visible}
-.mao{font:600 23px/1.15 var(--mao);color:var(--verde)}
-.artigo .mao{font-size:21px}
-
-/* capa */
-.capa{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:56px;align-items:center;padding-top:72px;padding-bottom:40px}
-.ini .capa h1{font-size:clamp(38px,4.9vw,60px);line-height:1.18;font-weight:600}
-.resumo{margin-top:34px!important;border-left:3px solid var(--verde);padding-left:18px}
-.chaves{font-size:15px;color:var(--cinza);margin-top:10px!important;padding-left:21px}
-.chaves b,.resumo b{color:var(--tinta)}
-.acoes{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:30px}
-.capa .nota-acesso{margin-top:14px}
-
-.mesa{position:relative;padding:8px 0 56px}
-.folha{background:var(--folha);box-shadow:0 1px 2px rgba(27,26,22,.14),0 18px 44px rgba(27,26,22,.12)}
-.artigo{padding:30px 30px 96px 30px;font-size:14px;line-height:1.75;transform:rotate(1.2deg);margin-left:26px}
-.ini .artigo h3{font-size:18px;line-height:1.3;margin-bottom:4px}
-.artigo .de{font:italic 13px var(--texto);color:var(--cinza);margin-bottom:14px}
-.artigo p+p{margin-top:10px}
-.artigo .mao{position:absolute;right:14px;bottom:30px;transform:rotate(-4deg);text-align:right}
-.ficha{position:absolute;left:0;bottom:0;width:214px;transform:rotate(-2.5deg);padding:12px 16px 14px;font:13px/22px var(--sans);
-  background:var(--perga) repeating-linear-gradient(transparent 0 21px,#e2cf9e 21px 22px) 0 40px;box-shadow:0 10px 26px rgba(27,26,22,.2)}
-.ficha b{display:block;font:700 14px/26px var(--texto);border-bottom:2px solid var(--margem);margin-bottom:4px}
-.ficha dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px}
-.ficha dt{color:var(--cinza)}.ficha dd{margin:0}
-
-/* seções numeradas */
-.parte{padding-top:96px}
-.ini h2{font-size:clamp(28px,3.8vw,42px);line-height:1.15;font-weight:600}
-.ini h2 .n{color:var(--verde);margin-right:.45em;font-weight:400}
-.abre{max-width:62ch;margin-top:14px!important;color:var(--cinza)}
-figure .quadro{background:var(--folha);border:1px solid var(--fio);box-shadow:0 10px 30px rgba(27,26,22,.09);overflow:hidden}
-figcaption{font:italic 14px/1.5 var(--texto);color:var(--cinza);margin-top:12px}
-figcaption b{font-style:normal;color:var(--tinta);margin-right:4px}
-
-.com-margem{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:40px;margin-top:40px;align-items:start}
-.notas{display:grid;gap:30px}
-.notas div{border-top:1px solid var(--fio);padding-top:12px;font-size:15px;color:var(--cinza)}
-.notas .mao{display:block;margin-bottom:4px}
-.cores{display:flex;gap:7px;margin-top:9px}
-.cores i{width:30px;height:9px;border-radius:2px 6px 3px 5px;transform:rotate(-2deg)}
 
 /* o projeto num lugar só */
-.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:26px}
-.ini .tres h3{font:700 16px/1.4 var(--texto);letter-spacing:0;margin-bottom:6px}
-.tres p{font-size:15px;color:var(--cinza)}
-.liga{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,5fr);align-items:stretch;margin-top:40px}
+.liga{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,5fr);align-items:stretch;margin-top:52px}
 .liga ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;align-content:center}
-.liga li{background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:11px 16px;font:14px/1.5 var(--sans);box-shadow:0 1px 3px rgba(27,26,22,.06)}
+.liga li{background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:11px 16px;font:14px/1.5 var(--sans);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .liga li b{display:block}.liga li span{color:var(--cinza);font-size:13px}
 .liga .fios{position:relative;min-height:290px}
 .liga .fios svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .liga .fios img{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);box-shadow:0 0 0 10px var(--papel);border-radius:14px}
-.liga .destino{background:var(--folha);border:1px solid var(--fio);border-radius:10px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;box-shadow:0 10px 30px rgba(27,26,22,.07)}
+.liga .destino{background:var(--folha);border:1px solid var(--fio);border-radius:10px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .ini .liga .destino h3{grid-column:1/-1;font-size:20px}
-.destino div{background:#f4f1e6;border-radius:6px;padding:12px 14px 14px;font:600 14px var(--sans)}
-.destino div i{display:block;height:7px;border-radius:4px;background:#e0dbc9;margin-top:9px}
+.destino div{background:#272727;border-radius:6px;padding:12px 14px 14px;font:600 14px var(--sans)}
+.destino div i{display:block;height:7px;border-radius:4px;background:#3a3a3a;margin-top:9px}
 .destino div i+i{width:62%;margin-top:6px}
 .destino div:last-child{grid-column:1/-1}
 
 /* o sinal atravessa o diagrama como numa propagação direta: entradas, neurônio do meio, saídas */
 .liga{--volta:4.8s}
-.pesos path{stroke:#cfc9b8;stroke-width:1.3}
-.sinal path{stroke:#e8b400;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:16 130;stroke-dashoffset:18;animation:entra var(--volta) linear infinite}
+.pesos path{stroke:#3d3d3d;stroke-width:1.3}
+.sinal path{stroke:#4a9fe6;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:16 130;stroke-dashoffset:18;animation:entra var(--volta) linear infinite}
 .sinal .sai{animation-name:sai}
-.neuronios circle{fill:var(--folha);stroke:#b9b29d;stroke-width:1.5;animation:dispara var(--volta) ease-out infinite}
+.neuronios circle{fill:var(--folha);stroke:#555;stroke-width:1.5;animation:dispara var(--volta) ease-out infinite}
 .neuronios .ultimo{animation-delay:calc(var(--volta)*.45)}
 .liga li{animation:ativa var(--volta) ease-out infinite}
 .liga .fios img{animation:neuronio var(--volta) ease-out infinite}
@@ -113,40 +60,19 @@ figcaption b{font-style:normal;color:var(--tinta);margin-right:4px}
 .destino div:nth-of-type(5),.destino div:nth-of-type(5) i{animation-delay:calc(var(--volta)*.16)}
 @keyframes entra{0%,6%{stroke-dashoffset:18}32%,100%{stroke-dashoffset:-102}}
 @keyframes sai{0%,36%{stroke-dashoffset:18}50%,100%{stroke-dashoffset:-102}}
-@keyframes ativa{0%,16%{border-color:#e8b400;box-shadow:0 0 0 3px rgba(255,216,77,.45)}30%,96%{border-color:var(--fio);box-shadow:0 1px 3px rgba(27,26,22,.06)}100%{border-color:#e8b400;box-shadow:0 0 0 3px rgba(255,216,77,.45)}}
-@keyframes dispara{0%,14%{fill:#ffd84d;stroke:#e8b400}28%,100%{fill:#fff;stroke:#b9b29d}}
-@keyframes neuronio{0%,28%{box-shadow:0 0 0 10px var(--papel),0 0 0 10px rgba(255,216,77,0)}35%,44%{box-shadow:0 0 0 7px var(--papel),0 0 0 13px rgba(255,216,77,.9)}56%,100%{box-shadow:0 0 0 10px var(--papel),0 0 0 10px rgba(255,216,77,0)}}
-@keyframes saida{0%,47%{background:#f4f1e6}54%,76%{background:#ffeeaa}88%,100%{background:#f4f1e6}}
-@keyframes barra{0%,47%{background:#e0dbc9}54%,76%{background:#e8b400}88%,100%{background:#e0dbc9}}
+@keyframes ativa{0%,16%{border-color:#4a9fe6;box-shadow:0 0 0 3px rgba(74,159,230,.45)}30%,96%{border-color:var(--fio);box-shadow:0 1px 3px rgba(0,0,0,.3)}100%{border-color:#4a9fe6;box-shadow:0 0 0 3px rgba(74,159,230,.45)}}
+@keyframes dispara{0%,14%{fill:#4a9fe6;stroke:#4a9fe6}28%,100%{fill:var(--folha);stroke:#555}}
+@keyframes neuronio{0%,28%{box-shadow:0 0 0 10px var(--papel),0 0 0 10px rgba(74,159,230,0)}35%,44%{box-shadow:0 0 0 7px var(--papel),0 0 0 13px rgba(74,159,230,.9)}56%,100%{box-shadow:0 0 0 10px var(--papel),0 0 0 10px rgba(74,159,230,0)}}
+@keyframes saida{0%,47%{background:#272727}54%,76%{background:#28456c}88%,100%{background:#272727}}
+@keyframes barra{0%,47%{background:#3a3a3a}54%,76%{background:#4a9fe6}88%,100%{background:#3a3a3a}}
 @media (prefers-reduced-motion:reduce){.sinal{display:none}}
 
-.fecho{text-align:center;padding-top:104px;padding-bottom:88px;display:grid;gap:24px;justify-items:center}
-.ini .fecho h2{font-size:clamp(32px,5vw,56px);max-width:18ch}
-
-.ini .ini-pe{border-top:1px solid var(--tinta);padding-top:28px;padding-bottom:56px;font-size:14px;line-height:1.6}
-.ini .ini-pe h2{font-size:18px;margin-bottom:12px}
-.ini-pe ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.ini-pe li{padding-left:2em;text-indent:-2em;overflow-wrap:anywhere}
-.ini-pe button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-indent:0}
+.ini .ini-pe{display:flex;gap:8px 24px;flex-wrap:wrap;border-top:1px solid var(--fio);padding-top:18px;padding-bottom:28px;font-size:13px;color:var(--cinza)}
+.ini-pe a{text-underline-offset:4px}
 
 @media (max-width:860px){
-  .ini-nav ol{display:none}
-  .capa{grid-template-columns:1fr;gap:40px;padding-top:40px}
-  .risco{white-space:normal}.risco svg{display:none}.risco{text-decoration:underline;text-decoration-color:var(--verde);text-decoration-thickness:3px;text-underline-offset:6px}
-  .artigo{margin-left:6px;margin-right:6px;padding:22px 20px 170px}
-  .ficha{width:200px}
-  .artigo .mao{bottom:104px;right:12px}
-  .parte{padding-top:80px}
-  .com-margem{grid-template-columns:1fr;gap:28px}
-  .tres{grid-template-columns:1fr;gap:18px}
-  .liga{grid-template-columns:1fr;gap:18px}
+  .ini main{padding-top:44px}
+  .liga{grid-template-columns:1fr;gap:18px;margin-top:36px}
   .liga .fios{min-height:90px}
   .liga .fios svg{display:none}
-  .fecho{padding-top:88px;padding-bottom:80px}
-}
-
-/* duas colunas estreitas: a ficha encolhe para não cobrir a anotação */
-@media (min-width:861px) and (max-width:960px){
-  .ficha{width:176px}
-  .artigo .mao{font-size:19px;right:10px}
 }

@@ -24,9 +24,6 @@ function apresentar(sb) {
     if (error) raiz.querySelectorAll('.ini-msg').forEach((m) => { m.textContent = 'Não consegui iniciar o login. Tente de novo.'; });
   };
   raiz.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', entrar));
-  /* quem chega por um link como /#escrita cai na seção certa */
-  const alvo = location.hash && document.getElementById(location.hash.slice(1));
-  if (alvo) alvo.scrollIntoView();
 }
 
 async function iniciar() {

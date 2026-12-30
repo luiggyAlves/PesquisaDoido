@@ -51,53 +51,13 @@ body.sem-sessao .wrap{display:none}
 <div class="ini">
   <header class="faixa ini-nav">
     <span class="marca-rc"><img src="inicio/marca.svg" alt="">ResearchControl</span>
-    <nav aria-label="Seções"><ol><li><a href="#leitura">Leitura</a></li><li><a href="#projeto">O projeto</a></li></ol></nav>
     <button class="botao menor" type="button" data-entrar>Entrar</button>
   </header>
   <main class="faixa">
-    <section class="capa">
-      <div>
-        <h1>Da <mark class="tx">primeira marcação</mark> à <span class="risco">última referência<svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10C60 4 118 12 176 7s84-1 121-4" fill="none" stroke="#14463a" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>.</h1>
-        <p class="resumo"><b>Resumo.</b> Um lugar por projeto para o que você lê, testa e escreve, sozinho ou com até 5 pessoas.</p>
-        <p class="chaves"><b>Palavras-chave:</b> leitura; anotações; experimentos; escrita; coautoria.</p>
-        <div class="acoes"><button class="botao" type="button" data-entrar>Entrar com Google</button><a class="elo" href="#leitura">Continuar lendo</a></div>
-        <p class="nota-acesso">O acesso é por convite, com a sua conta Google.</p>
-        <p class="ini-msg" role="alert"></p>
-      </div>
-      <div class="mesa" role="img" aria-label="Ilustração: um artigo com trechos marcados, uma anotação à mão e a ficha de leitura dele">
-        <div class="folha artigo">
-          <h3>Transferência entre biomas na detecção de focos de queimada</h3>
-          <p class="de">Artigo de exemplo</p>
-          <p>Modelos treinados em um único bioma costumam perder precisão quando aplicados a outra região. <mark class="tx">Nas regiões úmidas, o solo exposto é confundido com área queimada.</mark></p>
-          <p>A estratégia adotada congela as primeiras camadas e <mark class="tx">reajusta apenas o decodificador</mark>, com poucas dezenas de recortes rotulados.</p>
-          <span class="mao">testar isso no<br>próximo experimento!</span>
-        </div>
-        <div class="ficha">
-          <b>Ficha de leitura</b>
-          <dl><dt>Situação</dt><dd>Lendo</dd><dt>Ano</dt><dd>2025</dd><dt>Etiquetas</dt><dd>#ajuste fino</dd><dt>Parei na</dt><dd>página 1</dd></dl>
-        </div>
-      </div>
-    </section>
-
-    <section class="parte" id="leitura">
-      <h2><span class="n">1</span>Cada grifo sabe de que página veio</h2>
-      <div class="com-margem">
-        <figure><div class="quadro"><img src="inicio/leitor.webp" width="1800" height="1125" loading="lazy" alt="Leitor de PDF com dois trechos marcados e a lista de anotações"></div><figcaption><b>Figura 1.</b>O leitor, com dois trechos marcados e as anotações ao lado.</figcaption></figure>
-        <div class="notas">
-          <div><span class="mao">marca, grifo e nota</span>Direto no PDF, em quatro cores.<span class="cores" aria-hidden="true"><i style="background:#ffd84d"></i><i style="background:#7be08b"></i><i style="background:#ff8fb3"></i><i style="background:#7ec8ff"></i></span></div>
-          <div><span class="mao">a lista</span>Em “Ir”, o PDF volta ao trecho marcado.</div>
-          <div><span class="mao">o caderno</span>Um por leitura, ao lado do artigo.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="parte" id="projeto">
-      <h2><span class="n">2</span>O projeto inteiro num lugar só</h2>
-      <div class="tres">
-        <div><h3>O que já foi testado</h3><p>Cada experimento tem objetivo, resultado, anexos, links e um nome de pasta sugerido.</p></div>
-        <div><h3>A ideia vira trabalho</h3><p>De uma ideia anotada você cria a tarefa ou o experimento, sem digitar de novo.</p></div>
-        <div><h3>O texto já tem as seções</h3><p>Das perguntas de pesquisa às referências, cada uma marcada como rascunho, em revisão ou pronta.</p></div>
-      </div>
+    <h1>O projeto inteiro num lugar só</h1>
+    <p class="linha">Artigos, experimentos, tarefas, ideias e o texto da pesquisa, sozinho ou com até 5 pessoas.</p>
+    <div class="acoes"><button class="botao" type="button" data-entrar>Entrar com Google</button><span class="nota-acesso">O acesso é por convite.</span></div>
+    <p class="ini-msg" role="alert"></p>
       <div class="liga">
         <ul>
           <li><b>Artigos em PDF</b><span>com o que você marcou</span></li>
@@ -122,23 +82,8 @@ body.sem-sessao .wrap{display:none}
           <div>Escrita<i></i><i></i></div>
         </div>
       </div>
-    </section>
-
-    <section class="fecho">
-      <h2>Abra o <mark class="tx">próximo artigo</mark> da sua fila.</h2>
-      <button class="botao" type="button" data-entrar>Entrar com Google</button>
-      <p class="nota-acesso">Cada projeto aparece só para você e para quem você convidar.</p>
-      <p class="ini-msg" role="alert"></p>
-    </section>
   </main>
-  <footer class="faixa ini-pe">
-    <h2>Referências</h2>
-    <ul>
-      <li>RESEARCHCONTROL. <a href="privacidade">Política de privacidade</a>. 2026.</li>
-      <li>RESEARCHCONTROL. <a href="termos">Termos de serviço</a>. 2026.</li>
-      <li>VOCÊ. <button type="button" data-entrar>Entrar com Google</button>. No prelo.</li>
-    </ul>
-  </footer>
+  <footer class="faixa ini-pe"><a href="privacidade">Política de privacidade</a><a href="termos">Termos de serviço</a></footer>
 </div>
 </template>
 <style>
