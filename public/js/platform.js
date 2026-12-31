@@ -1,5 +1,5 @@
 /* Camada que dá ao caderno o mesmo contrato que ele tinha dentro do Claude
-   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'equipe' | 'convites')),
+   (window.claude.use('db' | 'user' | 'assets' | 'downloads' | 'equipe' | 'convites' | 'agentes')),
    agora sobre o Supabase. */
 
 const BUCKET = 'arquivos';
@@ -249,6 +249,30 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     }
   };
 
+  /* ---------- agentes de IA (MCP): a chave de cada pessoa e os aplicativos autorizados ---------- */
+  async function auth(caminho, metodo) {
+    const cfg = window.CADERNO_CONFIG;
+    const { data } = await sb.auth.getSession();
+    const r = await f0(cfg.SUPABASE_URL + '/auth/v1' + caminho, { method: metodo || 'GET', headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + data.session.access_token } });
+    if (!r.ok) throw new Error('auth ' + r.status);
+    return r.status === 204 ? null : r.json();
+  }
+  const agentes = {
+    /* null: o banco ainda não tem a tabela, então a opção não aparece */
+    async ligado() {
+      const { data, error } = await sb.from('preferencias').select('agentes').eq('user_id', uid);
+      return error ? null : !!(data[0] && data[0].agentes);
+    },
+    async definir(valor) {
+      const { error } = await sb.from('preferencias').upsert({ user_id: uid, agentes: !!valor }, { onConflict: 'user_id' });
+      if (error) throw error;
+    },
+    async conexoes() {
+      try { return (await auth('/user/oauth/grants')) || []; } catch (e) { return []; }
+    },
+    desconectar: (id) => auth('/user/oauth/grants?client_id=' + encodeURIComponent(id), 'DELETE')
+  };
+
   /* ---------- assets: PDFs e anexos no Storage (bucket privado) ----------
      Caminho: <quem enviou>/<id>. A tabela arquivos diz a qual projeto pertence. */
   const urls = new Map(), caminhos = new Map();
@@ -333,6 +357,6 @@ export function criarPlataforma(sb, usuario, opcoes = {}) {
     }
   };
 
-  const modulos = { db, user, assets, downloads, equipe, convites };
+  const modulos = { db, user, assets, downloads, equipe, convites, agentes };
   return { use: async (nome) => modulos[nome] || null, blobUrl };
 }

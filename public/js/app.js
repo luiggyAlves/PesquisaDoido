@@ -211,6 +211,8 @@ function openConta(){
   window.claude.use('convites').then(async function(api){
     if(api&&await api.souAdmin())botoes.appendChild(h('button',{class:'btn',type:'button',onclick:function(){close();openConvites(api)}},['Convidar pessoas']));
   });
+  var ia=h('div',{style:'display:grid;gap:8px'});
+  window.claude.use('agentes').then(function(api){if(api)blocoAgentes(ia,api)});
   var nome=conta.nome||(conta.ok?'Minha conta':'Sem conta');
   var m=h('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':'Conta'},[
     h('h2',null,['Conta']),
@@ -218,6 +220,7 @@ function openConta(){
     h('p',{class:'meta',style:'margin:0'},[conta.ok?'Seus projetos, leituras, PDFs e anotações ficam salvos nesta conta e aparecem em qualquer dispositivo em que você entrar com ela. Cada pessoa vê os próprios projetos e os que foram compartilhados com ela.':'Você não está com uma conta conectada, então os dados ficam só neste navegador. Entre com a sua conta para salvar na conta.']),
     botoes,
     st,
+    ia,
     h('div',{class:'mf'},[window.cadernoSair?h('button',{class:'btn ghost',type:'button',onclick:function(){window.cadernoSair()}},['Sair da conta']):h('span'),h('button',{class:'btn ghost',type:'button',onclick:close},['Fechar'])])]);
   ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
   ov.appendChild(m);document.body.appendChild(ov);
@@ -1484,6 +1487,40 @@ function erroConvite(e){
   if(c==='repetido')return 'Essa pessoa já está no projeto.';
   if(c==='email')return 'Esse e-mail não parece válido.';
   return 'Não consegui fazer essa mudança.';
+}
+/* cada pessoa decide se agentes de IA podem usar a conta dela */
+async function blocoAgentes(caixa,api){
+  var ligado=await api.ligado();
+  if(ligado===null)return;
+  var url=location.origin+'/mcp';
+  var st=h('p',{class:'conta-st',role:'status'});
+  var chave=h('input',{type:'checkbox',id:'agentes-ligado'});chave.checked=ligado;
+  var detalhe=h('div',{style:'display:grid;gap:8px'});
+  async function desenha(){
+    detalhe.textContent='';
+    if(!chave.checked)return;
+    detalhe.appendChild(h('p',{class:'meta',style:'margin:0'},['Para conectar, adicione este endereço no seu agente como servidor MCP (no Claude: conector personalizado). Ele vai pedir que você entre e autorize.']));
+    detalhe.appendChild(h('div',{class:'pessoa'},[h('span',{class:'quem'},[url]),h('button',{class:'btn small',type:'button',onclick:function(){try{navigator.clipboard.writeText(url).then(function(){toast('Endereço copiado')},function(){toast('Não consegui copiar')})}catch(e){toast('Não consegui copiar')}}},['Copiar'])]));
+    var apps=await api.conexoes();
+    apps.forEach(function(g){
+      var linha=h('div',{class:'pessoa'},[h('span',{class:'quem'},[(g.client&&g.client.name||'Aplicativo sem nome')+' · autorizado']),
+        h('button',{class:'btn small ghost',type:'button',onclick:async function(){
+          try{await api.desconectar(g.client.id);linha.remove()}catch(e){st.textContent='Não consegui desconectar.';st.className='conta-st err'}
+        }},['Desconectar'])]);
+      detalhe.appendChild(linha);
+    });
+  }
+  chave.addEventListener('change',async function(){
+    chave.disabled=true;st.textContent='';st.className='conta-st';
+    try{await api.definir(chave.checked);st.textContent=chave.checked?'Agentes liberados.':'Agentes bloqueados. Vale na hora.'}
+    catch(e){chave.checked=!chave.checked;st.textContent='Não consegui salvar.';st.className='conta-st err'}
+    chave.disabled=false;desenha();
+  });
+  caixa.appendChild(h('h3',{style:'margin:6px 0 0;font-size:15px'},['Agentes de IA']));
+  caixa.appendChild(h('label',{for:'agentes-ligado',style:'display:flex;gap:8px;align-items:center'},[chave,'Permitir agentes de IA na minha conta']));
+  caixa.appendChild(h('p',{class:'meta',style:'margin:0'},['Um agente autorizado lê, cria e edita o que você pode ver e editar, inclusive em projetos compartilhados. Não apaga, não convida e não abre PDFs nem anexos.']));
+  caixa.appendChild(detalhe);caixa.appendChild(st);
+  desenha();
 }
 /* o app não envia e-mail: oferece a mensagem pronta */
 function avisarPessoa(para,frase,assunto){

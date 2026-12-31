@@ -57,6 +57,9 @@ async function iniciar() {
     return;
   }
 
+  /* voltou do login no meio da autorização de um agente */
+  if (sessionStorage.getItem('autorizacao')) { location.replace('autorizar'); return; }
+
   const plataforma = criarPlataforma(sb, session.user);
   window.claude = { use: plataforma.use };
 

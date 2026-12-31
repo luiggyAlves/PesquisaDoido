@@ -1,0 +1,13 @@
+{
+  "name": "researchcontrol",
+  "private": true,
+  "type": "module",
+  "description": "Servidor MCP do ResearchControl (o site em public/ continua sem build)",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@supabase/supabase-js": "2.121.0",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "engines": { "node": ">=22" }
+}

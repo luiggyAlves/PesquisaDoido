@@ -407,3 +407,98 @@ grant execute on function public.is_admin() to authenticated;
 
 -- torne-se administrador (troque pelo e-mail com que você entra):
 -- update public.allowed_emails set admin = true where lower(email) = 'voce@gmail.com';
+
+-- 11) Agentes de IA (MCP) ---------------------------------------------------
+-- O token que um agente recebe (OAuth) traz o campo client_id; o da pessoa no site não.
+-- Cada pessoa decide se agentes podem usar a conta dela. Começa desligado.
+create table if not exists public.preferencias (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  agentes boolean not null default false
+);
+alter table public.preferencias enable row level security;
+
+create or replace function public.e_agente()
+returns boolean language sql stable as $$ select coalesce(auth.jwt() ->> 'client_id', '') <> '' $$;
+
+create or replace function public.agentes_liberados()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.preferencias where user_id = auth.uid() and agentes)
+$$;
+
+drop policy if exists "preferencias: ver a propria" on public.preferencias;
+create policy "preferencias: ver a propria" on public.preferencias for select to authenticated
+  using (user_id = auth.uid());
+-- só a própria pessoa, no site, liga ou desliga: o agente não se libera sozinho
+drop policy if exists "preferencias: criar" on public.preferencias;
+create policy "preferencias: criar" on public.preferencias for insert to authenticated
+  with check (user_id = auth.uid() and not public.e_agente());
+drop policy if exists "preferencias: mudar" on public.preferencias;
+create policy "preferencias: mudar" on public.preferencias for update to authenticated
+  using (user_id = auth.uid() and not public.e_agente())
+  with check (user_id = auth.uid() and not public.e_agente());
+
+-- Regras "restrictive": valem em cima de todas as outras, só tiram permissão.
+-- docs: com a chave desligada o agente não vê nada; nunca apaga; só mexe em registros de trabalho.
+drop policy if exists "agente: so liberado" on public.docs;
+create policy "agente: so liberado" on public.docs as restrictive for all to authenticated
+  using (not public.e_agente() or public.agentes_liberados())
+  with check (not public.e_agente() or public.agentes_liberados());
+drop policy if exists "agente: nao apaga" on public.docs;
+create policy "agente: nao apaga" on public.docs as restrictive for delete to authenticated
+  using (not public.e_agente());
+drop policy if exists "agente: o que cria" on public.docs;
+create policy "agente: o que cria" on public.docs as restrictive for insert to authenticated
+  with check (not public.e_agente() or data ->> 'kind' in ('leitura', 'experimento', 'tarefa', 'ideia', 'escrita'));
+drop policy if exists "agente: o que edita" on public.docs;
+create policy "agente: o que edita" on public.docs as restrictive for update to authenticated
+  using (not public.e_agente() or data ->> 'kind' in ('leitura', 'experimento', 'tarefa', 'ideia', 'escrita'));
+
+-- agente não libera edição para outras pessoas nem mexe em PDF e anexos
+create or replace function public.docs_agente()
+returns trigger language plpgsql as $$
+begin
+  if public.e_agente() then
+    if tg_op = 'INSERT' then
+      if new.data ? 'pdf' or new.data ? 'anexos' then
+        raise exception 'agentes não enviam arquivos' using errcode = '42501';
+      end if;
+    elsif new.liberados is distinct from old.liberados
+       or new.data -> 'pdf' is distinct from old.data -> 'pdf'
+       or new.data -> 'anexos' is distinct from old.data -> 'anexos' then
+      raise exception 'agentes não mudam compartilhamento nem arquivos' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_agente on public.docs;
+create trigger docs_agente before insert or update on public.docs
+  for each row execute function public.docs_agente();
+
+-- convites do projeto: o agente só lê
+drop policy if exists "agente: so liberado" on public.membros;
+create policy "agente: so liberado" on public.membros as restrictive for select to authenticated
+  using (not public.e_agente() or public.agentes_liberados());
+drop policy if exists "agente: nao convida" on public.membros;
+create policy "agente: nao convida" on public.membros as restrictive for insert to authenticated
+  with check (not public.e_agente());
+drop policy if exists "agente: nao muda papel" on public.membros;
+create policy "agente: nao muda papel" on public.membros as restrictive for update to authenticated
+  using (not public.e_agente());
+drop policy if exists "agente: nao remove" on public.membros;
+create policy "agente: nao remove" on public.membros as restrictive for delete to authenticated
+  using (not public.e_agente());
+
+-- lista de acesso, arquivos e PDFs: fechados para agentes
+drop policy if exists "agente: nada" on public.allowed_emails;
+create policy "agente: nada" on public.allowed_emails as restrictive for all to authenticated
+  using (not public.e_agente()) with check (not public.e_agente());
+drop policy if exists "agente: nada" on public.arquivos;
+create policy "agente: nada" on public.arquivos as restrictive for all to authenticated
+  using (not public.e_agente()) with check (not public.e_agente());
+drop policy if exists "agente: nada" on storage.objects;
+create policy "agente: nada" on storage.objects as restrictive for all to authenticated
+  using (not public.e_agente()) with check (not public.e_agente());
+
+revoke all on public.preferencias from anon, authenticated;
+grant select, insert, update on public.preferencias to authenticated;
+grant execute on function public.e_agente(), public.agentes_liberados() to authenticated;

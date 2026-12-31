@@ -9,6 +9,8 @@ Não precisa de build. A pasta `public/` é o site inteiro.
 | Pasta ou arquivo | Função |
 |---|---|
 | `public/index.html` | Telas e estilos, incluindo a página de apresentação (`<template id="inicio">`) |
+| `api/` | Servidor MCP (funções da Vercel). Só ele usa o `package.json`; o site continua sem build |
+| `public/autorizar.html` | Tela em que a pessoa autoriza um agente |
 | `public/inicio/` | Estilos, logo e fonte dos títulos da apresentação (licença OFL junto) |
 | `public/js/app.js` | A aplicação (projetos, leitura, experimentos, escrita, tarefas, ideias) |
 | `public/js/main.js` | Tela de login, lista de acesso e inicialização |
@@ -62,6 +64,13 @@ O dono de um projeto usa **Compartilhar** para convidar até 5 pessoas pelo e-ma
 - Cada gravação confere a versão do registro. Se duas pessoas gravam o mesmo texto ao mesmo tempo, as duas mudanças são juntadas; se foi no mesmo trecho, as duas versões ficam e o app avisa.
 - Quem é removido de um projeto perde o acesso, e o que criou continua no projeto.
 - O backup baixa só os projetos de que você é dono.
+
+## Agentes de IA (MCP)
+O endereço `https://researchcontrol.vercel.app/mcp` é um servidor MCP. O agente entra com a conta Google da pessoa (OAuth) e passa pelas mesmas regras de acesso do banco; a seção 11 do `schema.sql` ainda impede apagar, convidar e mexer em arquivos. Cada pessoa liga ou desliga em **Conta → Agentes de IA** (começa desligado).
+
+Para ativar, uma vez: rode o `schema.sql` (ou só a seção 11) e, no painel do Supabase, em **Authentication → OAuth Server**, ligue o servidor OAuth, o registro dinâmico de aplicativos e use `/autorizar` como *Authorization Path*. Em **Authentication → URL Configuration**, o *Site URL* deve ser o endereço do site.
+
+No Claude Code: `claude mcp add --transport http researchcontrol https://researchcontrol.vercel.app/mcp`
 
 ## Administrador
 Quem é administrador vê em **Conta** o botão **Convidar pessoas**, com a lista de quem pode entrar no app. Para se tornar administrador, rode no SQL Editor, com o e-mail com que você entra:
